@@ -1,91 +1,89 @@
 # elven
 
-_Finely forged, zero-dependency Scala 3 machinery for Advent of Code and algorithmic puzzles._
+A zero-dependency Scala 3 library for Advent of Code and algorithmic puzzles.
 
-Most puzzle code fails in the seams: `y` pointing up in your head and down in your array, a mutable grid aliasing an earlier state in a search queue, `Double` rounding away a whole-number intersection at $10^{14}$, or a negative weight sneaking into Dijkstra. **`elven`** puts those invariants in the type system and keeps the hot paths unboxed.
+## Motivation
 
----
+Every year during Advent of Code, the same building blocks keep showing up: 2D grids, BFS and Dijkstra, union-find, small text parsers, and exact math when Part 2 rules out brute force. Instead of copying those helpers from one year's repo into the next or rewriting them per puzzle, `elven` collects them into a single library to reuse across years.
 
-## Design Principles
+The library is a living project and under continuous improvement: new data structures, algorithms, and ergonomic refinements get added as real puzzles motivate them. Its core constraints stay the same:
 
-- **Two coordinate worlds that never cross wires.** `Position(row, col)` + `Direction` index 2D arrays (`row` grows down); `Point(x, y)` / `Vec2` + `Cardinal` live on the Cartesian plane (`y` grows up). Mixing them fails at compile time, not after 20 minutes of debugging `dy = -1`.
-- **Immutable values at the boundary, raw arrays in the engine.** `Grid[T]` and `Graph[V, W]` have value equality so they drop straight into `Set`s and `Map`s. When a tight loop needs in-place writes, `grid.mutate` and `grid.withMutable` run on an unboxed `Array` copy (`ClassTag`) and hand back a clean value.
-- **Zero-cost guarantees via Scala 3.** `NonNegative[W]` is an `opaque type` whose literal constructor (`NonNegative(10)`, `Neighbour.nonNeg(next, 10)`) rejects negatives at compile time. `Parser[+A]` is an `opaque type` over `(String, Int)`—backtracking advances an integer cursor without slicing substrings, and failures point at `line.col` with a `^` caret.
-- **Zero runtime dependencies.** Pure Scala 3 standard library. Pull everything in with `import elven.all.*` when racing the clock, or import individual domains when you want surgical scope.
+- **Zero dependencies** beyond the Scala 3 standard library.
+- **Immutable by default, mutable in a scope.** `Grid` and `Graph` are immutable values you can put directly into a `Set` or `Map`, with `grid.mutate` / `grid.withMutable` and `DisjointSet.Ints` backed by unboxed `Array`s when speed matters.
+- **Separate types for grid cells and Cartesian points.** `Position(row, col)` + `Direction` (`row` grows down) and `Point(x, y)` / `Vec2` + `Cardinal` (`y` grows up) stay distinct so grid indexing and geometry don't mix up axes.
+- **Lightweight compile-time checks where they pay off.** `NonNegative[W]` and `Parser[+A]` are `opaque type`s: literal weights in `dijkstra` / `aStar` are checked at compile time with no boxing at runtime, and parsers advance an `(input, offset)` cursor without allocating substrings on backtracking.
 
----
+## Installation
 
-## Architecture at a Glance
+For `sbt`:
 
-Dependencies flow strictly bottom-up:
-
-```text
-                       ┌───────────────────┐
-                       │     elven.all     │   one-line AoC prelude
-                       └─────────┬─────────┘
-             ┌───────────────────┼───────────────────┐
-             ▼                   ▼                   ▼
-     ┌───────────────┐   ┌───────────────┐   ┌───────────────┐
-     │  elven.space  │   │  elven.parse  │   │ elven.runner  │
-     │ Grid, Point,  │   │  zero-slice   │   │  Day, Input   │
-     │ Position, Vec2│   │    Parser     │   │  (timed runs) │
-     └───────┬───────┘   └───────────────┘   └───────────────┘
-             ▼
-     ┌───────────────┐   ┌───────────────┐
-     │  elven.graph  │   │  elven.data   │
-     │ Graph, Search,│   │  DisjointSet  │
-     │    Iterate    │   │ (Ints/Mutable)│
-     └───────┬───────┘   └───────────────┘
-             ▼
-     ┌───────────────┐
-     │ elven.algebra │
-     │Semigroup/Monoid│
-     │Rational, NonNeg│
-     │ LinearSystem  │
-     └───────────────┘
+```scala
+libraryDependencies += "io.github.omar-s-ta" %% "elven" % "0.1.0"
 ```
 
----
+For `scala-cli`:
 
-## Field Guide
+```scala
+//> using scala 3.10.1
+//> using dep io.github.omar-s-ta::elven:0.1.0
+```
 
-### 1. Grids, Floods, and Scoped Mutation (`elven.space`)
+Import everything at once when solving a puzzle:
+
+```scala
+import elven.all.*
+```
+
+Or import individual packages (`elven.space`, `elven.graph`, `elven.data`, `elven.algebra`, `elven.parse`, `elven.runner`) if you only want part of it.
+
+## What's Included
+
+- **`elven.space`**: `Grid` and `Grid.Mutable` (`parse`, `neighbours4`/`8`, `flood`, `regions`, `components`, rotations/flips), array coordinates (`Position`, `Direction`, `Direction8`), and Cartesian geometry (`Point`, `Vec2`, `Cardinal`, `Compass`).
+- **`elven.graph`**: `Search` (`bfs`, `dfs`, `reachable`, `components`, `dijkstra`, `aStar`) over arbitrary state types, stored/implicit `Graph` (`Directed`, `Undirected`, `Implicit`, adjacency list and bitset-backed matrix), and `@tailrec` state steppers (`Iterate.times`, `fixedPoint`, `terminal`).
+- **`elven.data`**: Union-find via `DisjointSet.Ints` (dense `0 until n` ids, pairable with `grid.idOf(pos)`) and `DisjointSet.Mutable[T]` for arbitrary types.
+- **`elven.algebra`**: `Semigroup` and `Monoid` (`|+|`, `combineAll`, `foldMap`), exact `BigInt`-backed `Rational` with a `Fractional` instance, `NonNegative`, and `LinearSystem` (Gauss-Jordan over `Double` or `Rational`, including underdetermined systems).
+- **`elven.parse`**: Backtracking `Parser` combinators (`int`, `long`, `word`, `string`, `regex`, `sep1`, `foldLeft`, etc.) with furthest-offset `line.col` caret errors.
+- **`elven.runner`**: `Day` trait with per-part timing and `Input` (`Real`, `Sample`, `Inline`, plus `(year, name)` helpers for multi-year resource folders).
+
+## Quick Tour
+
+### Grids and local mutation
 
 ```scala
 import elven.all.*
 
-val cave = Grid.parse(rawText)
-val start = cave.find(_ == 'S').get
+val grid = Grid.parse(rawText)
+val start = grid.find(_ == 'S').get
 
-// Seal every dead-end '.' cell in place on an unboxed Array[Char], return a fresh Grid[Char]
-val sealedCave: Grid[Char] = Iterate.fixedPoint(cave): g =>
+// Repeatedly fill in dead-end corridors; each step mutates an unboxed Array[Char]
+// copy and freezes back to an immutable Grid[Char].
+val pruned = Iterate.fixedPoint(grid): g =>
   g.mutate: m =>
     for p <- g.findAll(_ == '.') if g.neighbours4(p).count(g(_) != '#') <= 1 do
       m(p) = '#'
 ```
 
-### 2. State-Space Search Without Graph Boilerplate (`elven.graph`)
+### Shortest paths over custom state
 
-`Search` runs BFS, DFS, connected components, Dijkstra, and A* over _any_ value type—no need to materialize a `Graph` when transitions are computed on the fly:
+`Search` runs directly on a transition function, so you don't have to materialize a `Graph` first:
 
 ```scala
-final case class Cruiser(pos: Position, heading: Direction, streak: Int)
+final case class State(pos: Position, dir: Direction)
 
-val distances = Search.dijkstra(Cruiser(Position(0, 0), Direction.Right, 0)): state =>
-  for
-    dir <- Seq(state.heading, state.heading.turnLeft, state.heading.turnRight)
-    nextStreak = if dir == state.heading then state.streak + 1 else 1
-    if nextStreak <= 3
-    nextPos = state.pos + dir
-    if heatLoss.contains(nextPos)
-  yield Neighbour.unsafeNonNeg(Cruiser(nextPos, dir, nextStreak), heatLoss(nextPos))
+val dists = Search.dijkstra(State(start, Direction.Right)): s =>
+  val turns = Seq(
+    Neighbour.nonNeg(s.copy(dir = s.dir.turnLeft), 1000),
+    Neighbour.nonNeg(s.copy(dir = s.dir.turnRight), 1000)
+  )
+  val next = s.pos + s.dir
+  if grid.getOrElse(next, '#') != '#' then
+    turns :+ Neighbour.nonNeg(s.copy(pos = next), 1)
+  else turns
 ```
 
-_(When you do want an explicit graph, `Graph.directed`, `Graph.undirected`, `Graph.directedMatrix`, and `Graph.explore` give you immutable adjacency-list and bitset-backed matrix graphs.)_
+### Exact linear systems and monoids
 
-### 3. Exact Algebra & Underdetermined Systems (`elven.algebra`)
-
-`LinearSystem` runs Gauss-Jordan elimination over `Double` (with epsilon pivoting) or exact `Rational` (`BigInt` numerator/denominator)—reporting every uniquely determined variable even when other variables remain free:
+`LinearSystem.solve` handles exact `Rational` arithmetic and still reports every uniquely determined variable even if other variables in the system are underconstrained:
 
 ```scala
 import LinearSystem.Equation
@@ -94,22 +92,19 @@ val eqs = Seq(
   Equation.fixed("a", Rational(10)),
   Equation.equalsZero("mid" -> Rational(2), "a" -> Rational(-1), "b" -> Rational(-1)),
   Equation.fixed("b", Rational(24)),
-  Equation.equalsZero("free1" -> Rational(1), "free2" -> Rational(-1)) // unconstrained pair
+  Equation.equalsZero("x" -> Rational(1), "y" -> Rational(-1)) // free pair
 )
 
 val sol = LinearSystem.solve(eqs).get
-sol("mid")        // Rational(17) — exact, unaffected by free1/free2
-sol.undetermined  // Set("free1", "free2")
+sol("mid")        // Rational(17)
+sol.undetermined  // Set("x", "y")
+
+// Single-pass aggregation via Tuple + Map Monoids:
+val (lineCount, charCount, byFirstChar) =
+  lines.foldMap(s => (1, s.length, Map(s.head -> 1)))
 ```
 
-And `Semigroup` / `Monoid` combine maps, tuples, options, sets, and numbers in a single pass:
-
-```scala
-val totals = lines.foldMap(s => (1, s.length, Map(s.head -> 1)))
-// (lineCount, totalChars, countsByFirstChar)
-```
-
-### 4. Cursor Parsers With Caret Errors (`elven.parse`)
+### Parser combinators
 
 ```scala
 import Parser.*
@@ -120,10 +115,9 @@ val vec3: Parser[(Long, Long, Long)] =
 
 val hailstone = (vec3 <* string(" @ ")) ** vec3
 hailstone.unsafeRun("19, 13, 30 @ -2, 1, -2")
-// ((19, 13, 30), (-2, 1, -2))
 ```
 
-On malformed input, `Failure.format` points straight to the furthest character reached:
+Failures point to the furthest offset reached:
 
 ```text
 1.9 expected long
@@ -131,11 +125,7 @@ On malformed input, `Failure.format` points straight to the furthest character r
         ^
 ```
 
----
-
-## Writing a Puzzle Day (`elven.runner`)
-
-`Day` warms input I/O once and times both parts independently; `Input` supports flat classpath resources, year-scoped folders (`src/main/resources/2026/day01.txt`), and `Input.Inline` for unit tests:
+### Day runner
 
 ```scala
 package y2026
@@ -147,45 +137,24 @@ object Day01 extends Day:
   type OutputTwo = Long
 
   def solveOne(input: Input): Long =
-    val factor = input.pick(sample = 10L, real = 1_000_000L)
-    input.nonEmptyLines.size * factor
+    val scale = input.pick(sample = 10L, real = 1_000_000L)
+    input.nonEmptyLines.size * scale
 
-  def solveTwo(input: Input): Long =
-    0L
+  def solveTwo(input: Input): Long = 0L
 
-  @main def run2026Day01: Unit = run(2026, "day01.txt")
+  @main def run2026Day01: Unit = run(2026, "day01.txt") // reads resources/2026/day01.txt
 ```
 
-```text
-part one: 142000000 (0.41 ms)
-part two: 0 (0.01 ms)
-```
+## Building Locally
 
----
-
-## Getting Started
-
-**`sbt` (`build.sbt`):**
-
-```scala
-libraryDependencies += "io.github.omar-s-ta" %% "elven" % "0.1.0-SNAPSHOT"
-```
-
-**`scala-cli`:**
-
-```scala
-//> using scala 3.10.1
-//> using dep io.github.omar-s-ta::elven:0.1.0-SNAPSHOT
-```
-
-**Building locally (requires `sbt 2.1.4+`):**
+Requires `sbt 2.1.4+`:
 
 ```bash
-sbt test          # run all suites
-sbt doc           # build Scaladoc site
+sbt test          # run test suite
+sbt doc           # generate Scaladoc
 sbt publishLocal  # publish to local Ivy cache
 ```
 
 ## License
 
-[Apache License, Version 2.0](LICENSE) — Copyright 2026 Omar Saber.
+Apache License 2.0. See [LICENSE](LICENSE).
