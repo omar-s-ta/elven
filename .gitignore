@@ -1,6 +1,18 @@
 *.class
 *.tasty
+*.semanticdb
 *.log
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# virtual machine crash logs, see http://www.java.com/en/download/error_hotspot.xml
 hs_err_pid*
+
+# sbt and Scala tooling
+target/
+project/target/
+project/project/
+.bsp/
+.metals/
+.bloop/
+.scala-build/
+metals.sbt
+project/metals.sbt

@@ -1,0 +1,2 @@
+# Preserve intentional mixed CRLF/LF test fixture bytes for InputSuite
+src/test/resources/day01.txt -text
