@@ -19,14 +19,14 @@ The library is a living project and under continuous improvement: new data struc
 For `sbt` (JVM, or Scala Native in `sbt 2.x`—use `%%%` on `sbt 1.x` Native):
 
 ```scala
-libraryDependencies += "io.github.omar-s-ta" %% "elven" % "0.1.0"
+libraryDependencies += "io.github.omar-s-ta" %% "elven" % "0.2.0"
 ```
 
 For `scala-cli` (add `//> using platform scala-native` for Native):
 
 ```scala
-//> using scala 3.10.1
-//> using dep io.github.omar-s-ta::elven:0.1.0
+//> using scala 0.2.0
+//> using dep io.github.omar-s-ta::elven:0.2.0
 ```
 <!-- x-release-please-end -->
 
