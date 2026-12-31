@@ -1,7 +1,5 @@
 package elven.runner
 
-import java.util.Locale
-
 /** Two-part Advent of Code solution runner. */
 trait Day:
   type OutputOne
@@ -14,16 +12,22 @@ trait Day:
   def run(resourceName: String): Unit =
     val input = Input.Real(resourceName)
     val _ = input.nonEmptyLines
-    val (one, msOne) = timed(solveOne(input))
-    println(String.format(Locale.ROOT, "part one: %s (%.2f ms)", one, msOne))
-    val (two, msTwo) = timed(solveTwo(input))
-    println(String.format(Locale.ROOT, "part two: %s (%.2f ms)", two, msTwo))
+    val (one, nanosOne) = timedNanos(solveOne(input))
+    println(s"part one: $one (${formatMs(nanosOne)})")
+    val (two, nanosTwo) = timedNanos(solveTwo(input))
+    println(s"part two: $two (${formatMs(nanosTwo)})")
 
   /** Runs against `<year>/<resourceName>` on the classpath. */
   def run(year: Int, resourceName: String): Unit =
     run(s"$year/$resourceName")
 
-  private def timed[A](body: => A): (A, Double) =
+  private def timedNanos[A](body: => A): (A, Long) =
     val start = System.nanoTime()
     val result = body
-    (result, (System.nanoTime() - start) / 1e6)
+    (result, (System.nanoTime() - start).max(0L))
+
+  private def formatMs(nanos: Long): String =
+    val hundredths = (nanos + 5_000L) / 10_000L
+    val whole = hundredths / 100L
+    val frac = hundredths % 100L
+    s"$whole.${if frac < 10 then s"0$frac" else frac} ms"

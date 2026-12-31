@@ -1,6 +1,6 @@
 # elven
 
-A zero-dependency Scala 3 library for Advent of Code and algorithmic puzzles.
+A zero-dependency Scala 3 library for Advent of Code and algorithmic puzzles, published for the **JVM** and **Scala Native**.
 
 ## Motivation
 
@@ -16,13 +16,13 @@ The library is a living project and under continuous improvement: new data struc
 ## Installation
 
 <!-- x-release-please-start-version -->
-For `sbt`:
+For `sbt` (JVM, or Scala Native in `sbt 2.x`—use `%%%` on `sbt 1.x` Native):
 
 ```scala
 libraryDependencies += "io.github.omar-s-ta" %% "elven" % "0.1.0"
 ```
 
-For `scala-cli`:
+For `scala-cli` (add `//> using platform scala-native` for Native):
 
 ```scala
 //> using scala 3.10.1

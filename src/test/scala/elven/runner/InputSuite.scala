@@ -1,7 +1,6 @@
 package elven.runner
 
 import java.io.FileNotFoundException
-import java.util.Locale
 
 class InputSuite extends munit.FunSuite:
 
@@ -87,7 +86,7 @@ class InputSuite extends munit.FunSuite:
     do intercept[FileNotFoundException](missing.raw)
 
   test(
-    "Day.run and Day.run(year, name) warm input, format dot-decimal ms under comma locales, and run in order"
+    "Day.run and Day.run(year, name) warm input, format dot-decimal ms, and run in order"
   ):
     val events = Vector.newBuilder[String]
     object DemoDay extends Day:
@@ -100,34 +99,29 @@ class InputSuite extends munit.FunSuite:
         events += "two"
         input.lines.headOption.fold(0)(_.length)
 
-    val prevLocale = Locale.getDefault
-    try
-      Locale.setDefault(Locale.GERMANY)
+    val flatOut = new java.io.ByteArrayOutputStream()
+    Console.withOut(flatOut)(DemoDay.run("day01.txt"))
+    val flatLines = flatOut.toString("UTF-8").linesIterator.toVector
+    assertEquals(flatLines.size, 2)
+    assert(
+      flatLines(0).matches("""part one: 2 \(\d+\.\d{2} ms\)"""),
+      flatLines(0)
+    )
+    assert(
+      flatLines(1).matches("""part two: 11 \(\d+\.\d{2} ms\)"""),
+      flatLines(1)
+    )
 
-      val flatOut = new java.io.ByteArrayOutputStream()
-      Console.withOut(flatOut)(DemoDay.run("day01.txt"))
-      val flatLines = flatOut.toString("UTF-8").linesIterator.toVector
-      assertEquals(flatLines.size, 2)
-      assert(
-        flatLines(0).matches("""part one: 2 \(\d+\.\d{2} ms\)"""),
-        flatLines(0)
-      )
-      assert(
-        flatLines(1).matches("""part two: 11 \(\d+\.\d{2} ms\)"""),
-        flatLines(1)
-      )
-
-      val yrOut = new java.io.ByteArrayOutputStream()
-      Console.withOut(yrOut)(DemoDay.run(2026, "day01.txt"))
-      val yrLines = yrOut.toString("UTF-8").linesIterator.toVector
-      assertEquals(yrLines.size, 2)
-      assert(
-        yrLines(0).matches("""part one: 3 \(\d+\.\d{2} ms\)"""),
-        yrLines(0)
-      )
-      assert(
-        yrLines(1).matches("""part two: 2 \(\d+\.\d{2} ms\)"""),
-        yrLines(1)
-      )
-      assertEquals(events.result(), Vector("one", "two", "one", "two"))
-    finally Locale.setDefault(prevLocale)
+    val yrOut = new java.io.ByteArrayOutputStream()
+    Console.withOut(yrOut)(DemoDay.run(2026, "day01.txt"))
+    val yrLines = yrOut.toString("UTF-8").linesIterator.toVector
+    assertEquals(yrLines.size, 2)
+    assert(
+      yrLines(0).matches("""part one: 3 \(\d+\.\d{2} ms\)"""),
+      yrLines(0)
+    )
+    assert(
+      yrLines(1).matches("""part two: 2 \(\d+\.\d{2} ms\)"""),
+      yrLines(1)
+    )
+    assertEquals(events.result(), Vector("one", "two", "one", "two"))

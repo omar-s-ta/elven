@@ -1,5 +1,9 @@
+import scala.scalanative.build.*
+import scala.scalanative.sbtplugin.ScalaNativePlugin.autoImport.*
+
+lazy val scala3 = "3.10.1"
+
 organization := "io.github.omar-s-ta"
-name := "elven"
 versionScheme := Some("early-semver")
 description := "Zero-dependency Scala 3 toolkit for Advent of Code and algorithmic puzzles."
 
@@ -23,7 +27,7 @@ developers := List(
   )
 )
 
-scalaVersion := "3.10.1"
+scalaVersion := scala3
 
 scalacOptions ++= Seq(
   "-deprecation",
@@ -31,16 +35,39 @@ scalacOptions ++= Seq(
   "-unchecked"
 )
 
-Compile / doc / scalacOptions ++= {
-  val ref = if (isSnapshot.value) "main" else s"v${version.value}"
-  Seq(
-    "-project",
-    name.value,
-    "-project-version",
-    version.value,
-    "-social-links:github::https://github.com/omar-s-ta/elven",
-    s"-source-links:${baseDirectory.value.toPath.resolve("src")}=github://omar-s-ta/elven/$ref#src"
+lazy val root = (project in file("."))
+  .aggregate(elven.projectRefs*)
+  .settings(
+    name := "elven-root",
+    publish / skip := true,
+    Compile / sources := Nil,
+    Test / sources := Nil,
+    Compile / resources := Nil,
+    Test / resources := Nil
   )
-}
 
-libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test
+lazy val elven = (projectMatrix in file("."))
+  .settings(
+    name := "elven",
+    libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test,
+    Compile / doc / scalacOptions ++= {
+      val ref = if (isSnapshot.value) "main" else s"v${version.value}"
+      val srcRoot = (LocalRootProject / baseDirectory).value.toPath.resolve("src")
+      Seq(
+        "-project",
+        name.value,
+        "-project-version",
+        version.value,
+        "-social-links:github::https://github.com/omar-s-ta/elven",
+        s"-source-links:$srcRoot=github://omar-s-ta/elven/$ref#src"
+      )
+    }
+  )
+  .jvmPlatform(scalaVersions = Seq(scala3))
+  .nativePlatform(
+    scalaVersions = Seq(scala3),
+    settings = Seq(
+      Compile / doc / scalacOptions ~= (_.filterNot(_.startsWith("-Xplugin"))),
+      Test / nativeConfig ~= (_.withEmbedResources(true))
+    )
+  )
