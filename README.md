@@ -15,6 +15,7 @@ The library is a living project and under continuous improvement: new data struc
 
 ## Installation
 
+<!-- x-release-please-start-version -->
 For `sbt`:
 
 ```scala
@@ -27,6 +28,7 @@ For `scala-cli`:
 //> using scala 3.10.1
 //> using dep io.github.omar-s-ta::elven:0.1.0
 ```
+<!-- x-release-please-end -->
 
 Import everything at once when solving a puzzle:
 
@@ -70,15 +72,16 @@ val pruned = Iterate.fixedPoint(grid): g =>
 ```scala
 final case class State(pos: Position, dir: Direction)
 
-val dists = Search.dijkstra(State(start, Direction.Right)): s =>
-  val turns = Seq(
-    Neighbour.nonNeg(s.copy(dir = s.dir.turnLeft), 1000),
-    Neighbour.nonNeg(s.copy(dir = s.dir.turnRight), 1000)
-  )
-  val next = s.pos + s.dir
-  if grid.getOrElse(next, '#') != '#' then
-    turns :+ Neighbour.nonNeg(s.copy(pos = next), 1)
-  else turns
+val dists = Search.dijkstra(State(start, Direction.Right)):
+  case State(pos, dir) =>
+    val turns = Seq(
+      Neighbour.nonNeg(State(pos, dir.turnLeft), 1000),
+      Neighbour.nonNeg(State(pos, dir.turnRight), 1000)
+    )
+    val next = pos + dir
+    if grid.getOrElse(next, '#') != '#' then
+      turns :+ Neighbour.nonNeg(State(next, dir), 1)
+    else turns
 ```
 
 ### Exact linear systems and monoids
