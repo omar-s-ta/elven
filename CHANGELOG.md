@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/omar-s-ta/elven/compare/v0.1.0...v0.2.0) (2026-12-31)
+
+
+### Features
+
+* cross-publish for Scala Native 0.5 ([afde2ab](https://github.com/omar-s-ta/elven/commit/afde2abb6eb84a2b4a2480a3c187f44f128b78b6))
+
 ## [0.1.0](https://github.com/omar-s-ta/elven/releases/tag/v0.1.0) (2026-12-30)
 
 ### Features
