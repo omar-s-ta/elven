@@ -47,6 +47,8 @@ Or import individual packages (`elven.space`, `elven.graph`, `elven.data`, `elve
 - **`elven.parse`**: Backtracking `Parser` combinators (`int`, `long`, `word`, `string`, `regex`, `sep1`, `foldLeft`, etc.) with furthest-offset `line.col` caret errors.
 - **`elven.runner`**: `Day` trait with per-part timing and `Input` (`Real`, `Sample`, `Inline`, plus `(year, name)` helpers for multi-year resource folders).
 
+Full API reference: **[omar-s-ta.github.io/elven](https://omar-s-ta.github.io/elven/)**.
+
 ## Quick Tour
 
 ### Grids and local mutation
