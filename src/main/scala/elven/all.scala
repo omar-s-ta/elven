@@ -1,11 +1,10 @@
 package elven
 
-/** Single-import prelude re-exporting all `elven` domain types, companions, and
-  * syntax extensions (`import elven.all.*`).
+/** Single-import prelude re-exporting all `elven` domain types, companions, and syntax extensions
+  * (`import elven.all.*`).
   *
-  * For selective imports in larger codebases, import individual subpackages
-  * directly (`elven.algebra`, `elven.data`, `elven.graph`, `elven.space`,
-  * `elven.parse`, `elven.runner`).
+  * For selective imports in larger codebases, import individual subpackages directly
+  * (`elven.algebra`, `elven.data`, `elven.graph`, `elven.space`, `elven.parse`, `elven.runner`).
   */
 object all:
   export elven.algebra.{LinearSystem, Monoid, NonNegative, Rational, Semigroup}

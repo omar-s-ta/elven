@@ -1,8 +1,7 @@
 package elven.space
 
-/** One of 8 steps between cells of a 2D array: rows grow down, columns grow
-  * right. Clockwise from Up. For the 4 orthogonal steps only, use `Direction`.
-  * For Cartesian points, use `Compass`.
+/** One of 8 steps between cells of a 2D array: rows grow down, columns grow right. Clockwise from
+  * Up. For the 4 orthogonal steps only, use `Direction`. For Cartesian points, use `Compass`.
   */
 enum Direction8(val dr: Int, val dc: Int):
   case Up extends Direction8(-1, 0)
@@ -35,6 +34,7 @@ enum Direction8(val dr: Int, val dc: Int):
   /** `None` for diagonals. Relies on both enums listing clockwise from Up. */
   def toDirection: Option[Direction] =
     Option.when(!isDiagonal)(Direction.fromOrdinal(ordinal / 2))
+end Direction8
 
 /** Orthogonal and diagonal subsets of [[Direction8]]. */
 object Direction8:

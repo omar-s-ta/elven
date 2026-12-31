@@ -31,3 +31,4 @@ trait Day:
     val whole = hundredths / 100L
     val frac = hundredths % 100L
     s"$whole.${if frac < 10 then s"0$frac" else frac} ms"
+end Day

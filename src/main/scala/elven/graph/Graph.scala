@@ -15,8 +15,7 @@ object Edge:
   def apply[V](from: V, to: V): Edge[V, Unit] =
     Edge(from, to, ())
 
-  /** Non-negative literal weight (checked at compile time) for `dijkstra` /
-    * `aStar`.
+  /** Non-negative literal weight (checked at compile time) for `dijkstra` / `aStar`.
     */
   inline def nonNeg[V](
     from: V,
@@ -47,23 +46,22 @@ object Edge:
     weight: W
   ): Edge[V, NonNegative[W]] =
     Edge(from, to, NonNegative.unsafe(weight))
+end Edge
 
-/** Outgoing half-edge (`vertex` and `weight`) returned by [[Adjacency.neighbours]]
-  * and consumed by [[Search.dijkstra]] / [[Search.aStar]].
+/** Outgoing half-edge (`vertex` and `weight`) returned by [[Adjacency.neighbours]] and consumed by
+  * [[Search.dijkstra]] / [[Search.aStar]].
   */
 final case class Neighbour[V, W](vertex: V, weight: W):
   def edgeFrom(v: V): Edge[V, W] =
     Edge(from = v, to = vertex, weight = weight)
 
-/** Unweighted (`Unit`) and [[elven.algebra.NonNegative]] factories for
-  * [[Neighbour]].
+/** Unweighted (`Unit`) and [[elven.algebra.NonNegative]] factories for [[Neighbour]].
   */
 object Neighbour:
   def apply[V](v: V): Neighbour[V, Unit] =
     Neighbour(v, ())
 
-  /** Non-negative literal weight (checked at compile time) for `dijkstra` /
-    * `aStar`.
+  /** Non-negative literal weight (checked at compile time) for `dijkstra` / `aStar`.
     */
   inline def nonNeg[V](
     vertex: V,
@@ -90,10 +88,10 @@ object Neighbour:
     weight: W
   ): Neighbour[V, NonNegative[W]] =
     Neighbour(vertex, NonNegative.unsafe(weight))
+end Neighbour
 
-/** Reading adjacency: what graphs and their storage have in common. Storages
-  * override the defaults with faster versions; `Directed` / `Undirected`
-  * forward to their storage.
+/** Reading adjacency: what graphs and their storage have in common. Storages override the defaults
+  * with faster versions; `Directed` / `Undirected` forward to their storage.
   */
 trait Adjacency[V, W]:
   def vertices: Iterable[V]
@@ -104,9 +102,8 @@ trait Adjacency[V, W]:
 
   def outDegree(v: V): Int = neighbours(v).size
 
-  /** Every edge has a reverse with the same weight, counting parallel edges.
-    * One pass, one map: +1 for each edge, -1 for its reverse; symmetric iff
-    * everything cancels out.
+  /** Every edge has a reverse with the same weight, counting parallel edges. One pass, one map: +1
+    * for each edge, -1 for its reverse; symmetric iff everything cancels out.
     */
   def isSymmetric: Boolean =
     val balance = mutable.HashMap.empty[Edge[V, W], Int]
@@ -121,8 +118,8 @@ trait Adjacency[V, W]:
       add(e.reversed, -1)
     balance.isEmpty
 
-/** Read-only view of a graph: queries and algorithms. Every graph is one:
-  * `Directed`, `Undirected`, and on-the-fly `Implicit` graphs.
+/** Read-only view of a graph: queries and algorithms. Every graph is one: `Directed`, `Undirected`,
+  * and on-the-fly `Implicit` graphs.
   */
 trait Graph[V, W] extends Adjacency[V, W]:
 
@@ -141,10 +138,9 @@ trait Graph[V, W] extends Adjacency[V, W]:
     val count = edges.groupMapReduce(_.to)(_ => 1)(_ + _)
     vertices.iterator.map(v => v -> count.getOrElse(v, 0)).toMap
 
-  /** Hops from `start`, at most `maxDepth`, following only edges that pass
-    * `keep`. `keep` runs lazily, once per edge leaving a reached vertex;
-    * unreached parts of the graph are never touched and no filtered graph is
-    * built.
+  /** Hops from `start`, at most `maxDepth`, following only edges that pass `keep`. `keep` runs
+    * lazily, once per edge leaving a reached vertex; unreached parts of the graph are never touched
+    * and no filtered graph is built.
     */
   def bfs(
     start: V,
@@ -172,8 +168,8 @@ trait Graph[V, W] extends Adjacency[V, W]:
   ): Vector[V] =
     Search.dfsFrom(starts)(Graph.kept(this, keep)(_).map(_.vertex))
 
-  /** Vertices reachable from `start` (included), following only edges that pass
-    * `keep`. Order-free: use `dfs` for visit order, `bfs` for distances.
+  /** Vertices reachable from `start` (included), following only edges that pass `keep`. Order-free:
+    * use `dfs` for visit order, `bfs` for distances.
     */
   def reachable(
     start: V,
@@ -187,24 +183,24 @@ trait Graph[V, W] extends Adjacency[V, W]:
   ): Set[V] =
     Search.reachableFrom(starts)(Graph.kept(this, keep)(_).map(_.vertex))
 
-  /** Always valid: every graph is directed adjacency underneath. Stored graphs
-    * reuse their storage; on-the-fly graphs are copied into list storage.
+  /** Always valid: every graph is directed adjacency underneath. Stored graphs reuse their storage;
+    * on-the-fly graphs are copied into list storage.
     */
   def toDirected: Graph.Directed[V, W] =
     Graph.directed(edges, vertices)
 
-  /** `None` unless the graph already is undirected (see `isSymmetric`). Stored
-    * graphs reuse their storage; on-the-fly graphs are copied.
+  /** `None` unless the graph already is undirected (see `isSymmetric`). Stored graphs reuse their
+    * storage; on-the-fly graphs are copied.
     */
   def toUndirected: Option[Graph.Undirected[V, W]] =
     Option.when(isSymmetric)(
       Graph.Undirected(Graph.AdjList.from(edges, vertices))
     )
+end Graph
 
-/** Graph factories (`directed`, `undirected`, `directedMatrix`,
-  * `undirectedMatrix`, `explore`), concrete representations (`Directed`,
-  * `Undirected`, `Implicit`), and `dijkstra` / `aStar` extensions for
-  * [[Graph]]s with [[elven.algebra.NonNegative]] weights.
+/** Graph factories (`directed`, `undirected`, `directedMatrix`, `undirectedMatrix`, `explore`),
+  * concrete representations (`Directed`, `Undirected`, `Implicit`), and `dijkstra` / `aStar`
+  * extensions for [[Graph]]s with [[elven.algebra.NonNegative]] weights.
   */
 object Graph:
   private[Graph] def keepAll[V, W]: Edge[V, W] => Boolean = _ => true
@@ -242,8 +238,8 @@ object Graph:
       Search.aStarFrom(starts)(_ == goal, heuristic)(kept(graph, keep))
 
   extension [W](graph: Graph[Int, W])
-    /** Vertices must be 0 until size; ids missing from `vertices` are marked
-      * absent. Parallel edges collapse: the last one wins.
+    /** Vertices must be 0 until size; ids missing from `vertices` are marked absent. Parallel edges
+      * collapse: the last one wins.
       */
     def toDirectedMatrix(size: Int): Directed[Int, W] =
       Directed(AdjMatrix.fromEdges(size, graph.edges, graph.vertices))
@@ -255,8 +251,7 @@ object Graph:
 
   /** Immutable directed graph backed by [[Storage]] (`AdjList` or `AdjMatrix`).
     */
-  final case class Directed[V, W] private[Graph] (storage: Storage[V, W])
-      extends Graph[V, W]:
+  final case class Directed[V, W] private[Graph] (storage: Storage[V, W]) extends Graph[V, W]:
     override def vertices: Iterable[V] = storage.vertices
     override def neighbours(v: V): Iterable[Neighbour[V, W]] =
       storage.neighbours(v)
@@ -290,12 +285,12 @@ object Graph:
 
     def mapWeights[W2](f: Edge[V, W] => W2): Directed[V, W2] =
       Directed(storage.mapEdges(f))
+  end Directed
 
-  /** Symmetric by construction: built only by the `Graph` factories, and every
-    * operation writes or removes both directions together.
+  /** Symmetric by construction: built only by the `Graph` factories, and every operation writes or
+    * removes both directions together.
     */
-  final case class Undirected[V, W] private[Graph] (storage: Storage[V, W])
-      extends Graph[V, W]:
+  final case class Undirected[V, W] private[Graph] (storage: Storage[V, W]) extends Graph[V, W]:
     override def vertices: Iterable[V] = storage.vertices
     override def neighbours(v: V): Iterable[Neighbour[V, W]] =
       storage.neighbours(v)
@@ -316,8 +311,7 @@ object Graph:
       val done = mutable.HashSet.empty[V]
       val out = Vector.newBuilder[Edge[V, W]]
       for u <- vertices do
-        for n <- neighbours(u) do
-          if n.vertex == u || !done(n.vertex) then out += n.edgeFrom(u)
+        for n <- neighbours(u) do if n.vertex == u || !done(n.vertex) then out += n.edgeFrom(u)
         done += u
       out.result()
 
@@ -341,9 +335,10 @@ object Graph:
 
     def mapWeights[W2](f: W => W2): Undirected[V, W2] =
       Undirected(storage.mapEdges(e => f(e.weight)))
+  end Undirected
 
-  /** On-the-fly graph computed lazily from `vertices` and adjacency function `f`
-    * without materializing edge storage.
+  /** On-the-fly graph computed lazily from `vertices` and adjacency function `f` without
+    * materializing edge storage.
     */
   final case class Implicit[V, W](
     vertices: Iterable[V],
@@ -401,6 +396,7 @@ object Graph:
 
     override def deleteEdges(from: V, to: V): AdjList[V, W] =
       AdjList(list.updatedWith(from)(_.map(_.filterNot(_.vertex == to))))
+  end AdjList
 
   object AdjList:
     private[Graph] def from[V, W](
@@ -447,8 +443,7 @@ object Graph:
       withVertices.set(e.from, e.to, Some(e.weight))
 
     override def deleteEdges(from: Int, to: Int): AdjMatrix[W] =
-      if matrix.indices.contains(from) && matrix.indices.contains(to) then
-        set(from, to, None)
+      if matrix.indices.contains(from) && matrix.indices.contains(to) then set(from, to, None)
       else this
 
     override def retainVertices(keep: Int => Boolean): AdjMatrix[W] =
@@ -475,6 +470,7 @@ object Graph:
 
     private def set(from: Int, to: Int, cell: Option[W]): AdjMatrix[W] =
       AdjMatrix(matrix.updated(from, matrix(from).updated(to, cell)), present)
+  end AdjMatrix
 
   object AdjMatrix:
     private[Graph] def fromEdges[W](
@@ -507,6 +503,7 @@ object Graph:
         "adjacency matrix must be square"
       )
       (i, j) => cells(i)(j)
+  end AdjMatrix
 
   // Factories
 
@@ -555,8 +552,8 @@ object Graph:
     val at = AdjMatrix.square(cells)
     undirectedMatrix(cells.size)((i, j) => Option.when(at(i, j))(()))
 
-  /** Stores every vertex and edge reachable from `start`; `neighbours` is
-    * called once per reachable vertex. Does not terminate on infinite graphs.
+  /** Stores every vertex and edge reachable from `start`; `neighbours` is called once per reachable
+    * vertex. Does not terminate on infinite graphs.
     */
   def explore[V, W](start: V)(
     neighbours: V => IterableOnce[Neighbour[V, W]]
@@ -575,3 +572,4 @@ object Graph:
         adj(v) = ns
         ns.foreach(n => if !adj.contains(n.vertex) then queue.enqueue(n.vertex))
     Directed(AdjList(adj.toMap))
+end Graph

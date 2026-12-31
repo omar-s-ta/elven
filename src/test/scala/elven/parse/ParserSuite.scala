@@ -48,7 +48,7 @@ class ParserSuite extends munit.FunSuite:
     assertEquals((int <* whitespace1).zip(int).run("10\n  20"), Right((10, 20)))
 
   test("skipWhile, skipWhile1, takeWhile, takeWhile1, and slice"):
-    assertEquals(takeWhile(_.isLetter).runPrefix("123"), Right(("" -> "123")))
+    assertEquals(takeWhile(_.isLetter).runPrefix("123"), Right("" -> "123"))
     assertEquals(
       takeWhile1("letters")(_.isLetter).runPrefix("123"),
       Left(Failure.one(0, "letters"))
@@ -82,9 +82,7 @@ class ParserSuite extends munit.FunSuite:
     assertEquals(int.sep1(char(',')).run("1,2,3"), Right(Vector(1, 2, 3)))
 
     val chunk =
-      (uint <* char(':')).flatMap(n =>
-        charWhere("char")(_ => true).listOfN(n).slice
-      )
+      (uint <* char(':')).flatMap(n => charWhere("char")(_ => true).listOfN(n).slice)
     assertEquals(chunk.many.run("5:hello3:abc"), Right(Vector("hello", "abc")))
     intercept[IllegalArgumentException](digit.listOfN(-1))
 
@@ -125,3 +123,4 @@ class ParserSuite extends munit.FunSuite:
     val s = "a" * n
     assertEquals(char('a').many.run(s).map(_.size), Right(n))
     assertEquals(char('a').listOfN(n).run(s).map(_.size), Right(n))
+end ParserSuite

@@ -28,8 +28,7 @@ class DisjointSetSuite extends munit.FunSuite:
         assertEquals(ints.setSize(x), s.size);
         assertEquals(m.setSize(x), s.size)
         assert(s(m.representative(x).get))
-      for a <- 0 until n; b <- 0 until n do
-        assertEquals(m.connected(a, b), ints.connected(a, b))
+      for a <- 0 until n; b <- 0 until n do assertEquals(m.connected(a, b), ints.connected(a, b))
 
   test("union returns false when already connected: a cycle"):
     val ds = DisjointSet.Ints(5)
@@ -93,3 +92,4 @@ class DisjointSetSuite extends munit.FunSuite:
     for i <- 1 until n do ds.union(i - 1, i)
     assertEquals(ds.setCount, 1)
     assertEquals(ds.setSize(0), n)
+end DisjointSetSuite

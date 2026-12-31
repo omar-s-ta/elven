@@ -58,10 +58,10 @@ class InputSuite extends munit.FunSuite:
 
     val realMatched = yrReal match
       case Input.Real("2026/day01.txt") => true
-      case _                            => false
+      case _ => false
     val sampleMatched = yrSample match
       case Input.Sample("2026/sample01.txt") => true
-      case _                                 => false
+      case _ => false
     assert(realMatched)
     assert(sampleMatched)
 
@@ -125,3 +125,4 @@ class InputSuite extends munit.FunSuite:
       yrLines(1)
     )
     assertEquals(events.result(), Vector("one", "two", "one", "two"))
+end InputSuite

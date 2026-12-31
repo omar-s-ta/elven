@@ -292,7 +292,11 @@ class GraphSuite extends munit.FunSuite:
   test("bfs keep runs only on edges leaving reached vertices"):
     // a → b → c, a → c, d → c: d is never reached, so d → c is never checked
     val checked = collection.mutable.ListBuffer.empty[Edge[String, Unit]]
-    directed.bfs("a", e => { checked += e; true })
+    directed.bfs(
+      "a",
+      e =>
+        checked += e; true
+    )
     assert(!checked.exists(_.from == "d"))
     assertEquals(checked.size, 3)
 
@@ -538,9 +542,7 @@ class GraphSuite extends munit.FunSuite:
   test("dijkstra on matrix storage"):
     // 0 → 1 (4), 0 → 2 (1), 2 → 1 (1)
     val weights = Map((0, 1) -> 4, (0, 2) -> 1, (2, 1) -> 1)
-    val g = Graph.directedMatrix(3)((i, j) =>
-      weights.get(i -> j).map(NonNegative.unsafe)
-    )
+    val g = Graph.directedMatrix(3)((i, j) => weights.get(i -> j).map(NonNegative.unsafe))
     assertEquals(values(g.dijkstra(0)), Map(0 -> 0, 1 -> 2, 2 -> 1))
 
   test("dijkstra with Double weights"):
@@ -805,9 +807,7 @@ class GraphSuite extends munit.FunSuite:
     assertEquals(calls, 5)
 
   test("exploreFrom: multiple starts"):
-    val g = Graph.exploreFrom(Seq(0, 10))(v =>
-      if v % 10 < 2 then Seq(Neighbour(v + 1)) else Nil
-    )
+    val g = Graph.exploreFrom(Seq(0, 10))(v => if v % 10 < 2 then Seq(Neighbour(v + 1)) else Nil)
     assertEquals(g.vertices.toSet, Set(0, 1, 2, 10, 11, 12))
 
   test("explore then toUndirected: grid moves are symmetric"):
@@ -819,9 +819,7 @@ class GraphSuite extends munit.FunSuite:
   test("self-loop counts 2 toward degree, on list and matrix storage"):
     // a has a self-loop and an edge to b
     val list = Graph.undirected(Seq(Edge("a", "a"), Edge("a", "b")))
-    val matrix = Graph.undirectedMatrix(2)((i, j) =>
-      Option.when(i == 0 && (j == 0 || j == 1))(())
-    )
+    val matrix = Graph.undirectedMatrix(2)((i, j) => Option.when(i == 0 && (j == 0 || j == 1))(()))
     assertEquals(list.degree("a"), 3)
     assertEquals(matrix.degree(0), 3)
     assertEquals(list.degree("b"), 1)
@@ -966,3 +964,4 @@ class GraphSuite extends munit.FunSuite:
       Seq(Set(1), Set(2))
     )
     assertEquals(Search.components(Iterator.empty[Int])(_ => Nil), Seq.empty)
+end GraphSuite

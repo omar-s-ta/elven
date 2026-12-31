@@ -2,12 +2,10 @@ package elven.algebra
 
 import scala.util.Try
 
-/** An exact fraction `num / den`, always stored in lowest terms with a positive
-  * denominator, so equal values are equal objects: `Rational(2, 4)` and
-  * `Rational(1, 2)` are the same.
+/** An exact fraction `num / den`, always stored in lowest terms with a positive denominator, so
+  * equal values are equal objects: `Rational(2, 4)` and `Rational(1, 2)` are the same.
   */
-final case class Rational private (num: BigInt, den: BigInt)
-    extends Ordered[Rational]:
+final case class Rational private (num: BigInt, den: BigInt) extends Ordered[Rational]:
   def +(that: Rational): Rational =
     Rational(num * that.den + that.num * den, den * that.den)
   def -(that: Rational): Rational =
@@ -34,8 +32,7 @@ final case class Rational private (num: BigInt, den: BigInt)
   override def toString: String =
     if isWhole then num.toString else s"$num/$den"
 
-/** Constructors, constants (`zero`, `one`), and `Fractional` instance for
-  * [[Rational]].
+/** Constructors, constants (`zero`, `one`), and `Fractional` instance for [[Rational]].
   */
 object Rational:
   val zero: Rational = new Rational(0, 1)
@@ -56,9 +53,9 @@ object Rational:
     def negate(x: Rational) = -x
     def fromInt(x: Int) = Rational(x)
     def parseString(s: String) = s.split('/') match
-      case Array(n)    => Try(Rational(BigInt(n))).toOption
+      case Array(n) => Try(Rational(BigInt(n))).toOption
       case Array(n, d) => Try(Rational(BigInt(n), BigInt(d))).toOption
-      case _           => None
+      case _ => None
     def toInt(x: Rational) = (x.num / x.den).toInt
     def toLong(x: Rational) = (x.num / x.den).toLong
     def toFloat(x: Rational) = x.toDouble.toFloat

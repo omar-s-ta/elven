@@ -3,8 +3,8 @@ package elven.runner
 import scala.io.Source
 import scala.util.Using
 
-/** Puzzle input (`Real` or `Sample` classpath resource, or `Inline` test
-  * string), read once on first access and cached as immutable values.
+/** Puzzle input (`Real` or `Sample` classpath resource, or `Inline` test string), read once on
+  * first access and cached as immutable values.
   */
 enum Input:
   case Real(resourceName: String)
@@ -13,12 +13,12 @@ enum Input:
 
   private def load: String =
     this match
-      case Real(name)   => Using.resource(Source.fromResource(name))(_.mkString)
+      case Real(name) => Using.resource(Source.fromResource(name))(_.mkString)
       case Sample(name) => Using.resource(Source.fromResource(name))(_.mkString)
       case Inline(text) => text
 
-  /** Full text with `\r\n` normalised to `\n` and trailing `\n`s stripped
-    * (trailing spaces on lines are preserved).
+  /** Full text with `\r\n` normalised to `\n` and trailing `\n`s stripped (trailing spaces on lines
+    * are preserved).
     */
   lazy val raw: String =
     val norm = load.replace("\r\n", "\n")
@@ -36,10 +36,11 @@ enum Input:
   def pick[A](sample: => A, real: => A): A =
     this match
       case Sample(_) | Inline(_) => sample
-      case Real(_)               => real
+      case Real(_) => real
+end Input
 
-/** Year-scoped classpath resource constructors for [[Input.Real]] and
-  * [[Input.Sample]] (`Input.Real(2026, "day01.txt")` -> `"2026/day01.txt"`).
+/** Year-scoped classpath resource constructors for [[Input.Real]] and [[Input.Sample]]
+  * (`Input.Real(2026, "day01.txt")` -> `"2026/day01.txt"`).
   */
 object Input:
   extension (r: Real.type)

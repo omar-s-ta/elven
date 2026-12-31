@@ -130,8 +130,7 @@ class PositionSuite extends munit.FunSuite:
       assertEquals(d.rotate(-9), d.turnLeft) // wraps below zero
 
   test("Direction8: opposite negates the step"):
-    for d <- Direction8.values do
-      assertEquals((d.opposite.dr, d.opposite.dc), (-d.dr, -d.dc))
+    for d <- Direction8.values do assertEquals((d.opposite.dr, d.opposite.dc), (-d.dr, -d.dc))
 
   test("Direction8 ↔ Direction: same step, round-trip, diagonals have none"):
     for d <- Direction.values do
@@ -153,8 +152,7 @@ class PositionSuite extends munit.FunSuite:
   test("Compass: 8 distinct one-unit steps, 4 orthogonal and 4 diagonal"):
     assertEquals(Compass.values.length, 8)
     assertEquals(Compass.values.map(c => (c.dx, c.dy)).distinct.length, 8)
-    for c <- Compass.values do
-      assert(c.dx.abs <= 1 && c.dy.abs <= 1 && (c.dx, c.dy) != (0, 0), c)
+    for c <- Compass.values do assert(c.dx.abs <= 1 && c.dy.abs <= 1 && (c.dx, c.dy) != (0, 0), c)
     assertEquals(Compass.orthogonal.length, 4)
     assertEquals(Compass.diagonal.length, 4)
     assert(Compass.diagonal.forall(_.isDiagonal))
@@ -244,8 +242,7 @@ class PositionSuite extends munit.FunSuite:
     assertEquals(p.neighbours8(1), Position(-1, 1)) // UpRight
     assertEquals(p.neighbours8.toSet.size, 8)
     assert(!p.neighbours8.contains(p))
-    for q <- p.neighbours8 do
-      assert((q.row - p.row).abs <= 1 && (q.col - p.col).abs <= 1, q)
+    for q <- p.neighbours8 do assert((q.row - p.row).abs <= 1 && (q.col - p.col).abs <= 1, q)
 
   test("neighbours filter cleanly with g.contains, no overload ambiguity"):
     assertEquals(
@@ -296,4 +293,9 @@ class PositionSuite extends munit.FunSuite:
     val p = Position(0, 0)
     for r <- -3 to 3; c <- -3 to 3 do
       val q = Position(r, c)
-      assertEquals(p.direction8To(q).filterNot(_.isDiagonal), p.directionTo(q).map(_.toDirection8), q)
+      assertEquals(
+        p.direction8To(q).filterNot(_.isDiagonal),
+        p.directionTo(q).map(_.toDirection8),
+        q
+      )
+end PositionSuite

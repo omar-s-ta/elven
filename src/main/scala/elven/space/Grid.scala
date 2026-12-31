@@ -4,36 +4,32 @@ import elven.graph.{Iterate, Search}
 import scala.collection.{IndexedSeqView, View}
 import scala.reflect.ClassTag
 
-/** Read-only API shared by `Grid` and `Grid.Mutable`: a `rows` × `cols` 2D
-  * array stored row-major in 1D, so cell (r, c) lives at index `r * cols + c`.
-  * Cells are addressed by `Position` or by `(row, col)`; rows grow down,
-  * columns grow right, matching `Direction` and `Direction8`.
+/** Read-only API shared by `Grid` and `Grid.Mutable`: a `rows` × `cols` 2D array stored row-major
+  * in 1D, so cell (r, c) lives at index `r * cols + c`. Cells are addressed by `Position` or by
+  * `(row, col)`; rows grow down, columns grow right, matching `Direction` and `Direction8`.
   *
-  * Covariant: read-only helpers taking `GridLike[Tile]` accept a grid of any
-  * `Tile` subtype. `Grid` and `Grid.Mutable` stay invariant so a wrong-type
-  * write fails to compile.
+  * Covariant: read-only helpers taking `GridLike[Tile]` accept a grid of any `Tile` subtype. `Grid`
+  * and `Grid.Mutable` stay invariant so a wrong-type write fails to compile.
   *
-  * Laziness rule: results that grow with the grid (`positions`, `findAll`,
-  * `values`) are lazy, reusable views; small fixed-size results (`row`,
-  * `neighbours4`) are strict snapshots.
+  * Laziness rule: results that grow with the grid (`positions`, `findAll`, `values`) are lazy,
+  * reusable views; small fixed-size results (`row`, `neighbours4`) are strict snapshots.
   *
   * Queries never write. To change the cells they return, write them yourself:
-  * `g.mutate(m => for p <- ps do m(p) = v)` on `Grid`, or
-  * `for p <- ps do m(p) = v` on `Grid.Mutable`.
+  * `g.mutate(m => for p <- ps do m(p) = v)` on `Grid`, or `for p <- ps do m(p) = v` on
+  * `Grid.Mutable`.
   */
 trait GridLike[+T]:
   def rows: Int
   def cols: Int
 
-  /** Every cell in row-major order. Lazy and reusable; on `Grid.Mutable` it is
-    * live, so later writes show up in it.
+  /** Every cell in row-major order. Lazy and reusable; on `Grid.Mutable` it is live, so later
+    * writes show up in it.
     */
   def values: IndexedSeqView[T]
 
-  /** Dense id of `p` in `0 until size`, row-major (`row * cols + col`): a key
-    * for arrays, bit sets or `DisjointSet` indexed by cell. Throws
-    * `IndexOutOfBoundsException` outside the grid, where the bare formula would
-    * silently alias another cell.
+  /** Dense id of `p` in `0 until size`, row-major (`row * cols + col`): a key for arrays, bit sets
+    * or `DisjointSet` indexed by cell. Throws `IndexOutOfBoundsException` outside the grid, where
+    * the bare formula would silently alias another cell.
     * {{{
     * val paths = DisjointSet.Ints(g.size)
     * paths.union(g.idOf(p), g.idOf(q))
@@ -42,12 +38,10 @@ trait GridLike[+T]:
   final def idOf(p: Position): Int = checkedIndex(p)
   final def idOf(r: Int, c: Int): Int = checkedIndex(r, c)
 
-  /** Inverse of `idOf`. Throws `IndexOutOfBoundsException` outside
-    * `0 until size`.
+  /** Inverse of `idOf`. Throws `IndexOutOfBoundsException` outside `0 until size`.
     */
   final def positionOf(id: Int): Position =
-    if id < 0 || id >= size then
-      throw IndexOutOfBoundsException(s"id $id outside 0 until $size")
+    if id < 0 || id >= size then throw IndexOutOfBoundsException(s"id $id outside 0 until $size")
     position(id)
 
   /** Unchecked read of the 1D storage; callers guarantee `0 <= i < size`. */
@@ -55,22 +49,20 @@ trait GridLike[+T]:
 
   final def size: Int = rows * cols
 
-  /** Unchecked: `(r, c)` outside the grid silently aliases another cell, e.g.
-    * `c = cols` reads the first cell of the next row. Use `checkedIndex` for
-    * caller-supplied coordinates.
+  /** Unchecked: `(r, c)` outside the grid silently aliases another cell, e.g. `c = cols` reads the
+    * first cell of the next row. Use `checkedIndex` for caller-supplied coordinates.
     */
-  protected final def index(r: Int, c: Int): Int = r * cols + c
-  protected final def index(p: Position): Int = index(p.row, p.col)
+  final protected def index(r: Int, c: Int): Int = r * cols + c
+  final protected def index(p: Position): Int = index(p.row, p.col)
 
   /** Inverse of `index`. */
-  protected final def position(i: Int): Position = Position(i / cols, i % cols)
+  final protected def position(i: Int): Position = Position(i / cols, i % cols)
 
   /** `index`, but throws `IndexOutOfBoundsException` outside the grid. */
-  protected final def checkedIndex(r: Int, c: Int): Int =
-    if !contains(r, c) then
-      throw IndexOutOfBoundsException(s"($r, $c) outside ${rows}x${cols}")
+  final protected def checkedIndex(r: Int, c: Int): Int =
+    if !contains(r, c) then throw IndexOutOfBoundsException(s"($r, $c) outside ${rows}x${cols}")
     index(r, c)
-  protected final def checkedIndex(p: Position): Int =
+  final protected def checkedIndex(p: Position): Int =
     checkedIndex(p.row, p.col)
 
   final def containsRow(r: Int): Boolean = r >= 0 && r < rows
@@ -78,15 +70,15 @@ trait GridLike[+T]:
   final def contains(r: Int, c: Int): Boolean = containsRow(r) && containsCol(c)
   final def contains(p: Position): Boolean = contains(p.row, p.col)
 
-  /** In the first or last row or column. False outside the grid. In a grid with
-    * 1 row or 1 column, every cell is on the border.
+  /** In the first or last row or column. False outside the grid. In a grid with 1 row or 1 column,
+    * every cell is on the border.
     */
   final def onBorder(r: Int, c: Int): Boolean =
     contains(r, c) && (r == 0 || r == rows - 1 || c == 0 || c == cols - 1)
   final def onBorder(p: Position): Boolean = onBorder(p.row, p.col)
 
-  /** One of the (up to) 4 corner cells. False outside the grid. A 1x1 grid's
-    * only cell is a corner; a 1xN grid has 2 corners.
+  /** One of the (up to) 4 corner cells. False outside the grid. A 1x1 grid's only cell is a corner;
+    * a 1xN grid has 2 corners.
     */
   final def isCorner(r: Int, c: Int): Boolean =
     contains(r, c) && (r == 0 || r == rows - 1) && (c == 0 || c == cols - 1)
@@ -96,8 +88,7 @@ trait GridLike[+T]:
   def isEmpty: Boolean = size == 0
   def nonEmpty: Boolean = !isEmpty
 
-  /** Throws `IndexOutOfBoundsException` outside the grid. For a fallback, use
-    * `get` or `getOrElse`.
+  /** Throws `IndexOutOfBoundsException` outside the grid. For a fallback, use `get` or `getOrElse`.
     */
   def apply(r: Int, c: Int): T =
     at(checkedIndex(r, c))
@@ -112,16 +103,14 @@ trait GridLike[+T]:
   def get(p: Position): Option[T] =
     get(p.row, p.col)
 
-  /** `default` outside the grid, e.g. treat out-of-bounds as a wall:
-    * `g.getOrElse(p, '#')`.
+  /** `default` outside the grid, e.g. treat out-of-bounds as a wall: `g.getOrElse(p, '#')`.
     */
   def getOrElse[T1 >: T](r: Int, c: Int, default: => T1): T1 =
     if contains(r, c) then at(index(r, c)) else default
   def getOrElse[T1 >: T](p: Position, default: => T1): T1 =
     getOrElse(p.row, p.col, default)
 
-  /** Every position in row-major order. Lazy and reusable, with O(1) `apply`
-    * and `size`.
+  /** Every position in row-major order. Lazy and reusable, with O(1) `apply` and `size`.
     */
   def positions: IndexedSeqView[Position] =
     (0 until size).view.map(position)
@@ -130,32 +119,30 @@ trait GridLike[+T]:
   def enumerateWithPosition: IndexedSeqView[(Position, T)] =
     (0 until size).view.map(i => position(i) -> at(i))
 
-  /** Snapshot of row `r`: compares and hashes by content, so it works with `==`
-    * and as a `Set`/`Map` key. Throws outside the grid.
+  /** Snapshot of row `r`: compares and hashes by content, so it works with `==` and as a
+    * `Set`/`Map` key. Throws outside the grid.
     */
   def row(r: Int): IndexedSeq[T] =
-    if !containsRow(r) then
-      throw new IndexOutOfBoundsException(s"row $r outside 0 until $rows")
+    if !containsRow(r) then throw new IndexOutOfBoundsException(s"row $r outside 0 until $rows")
     IndexedSeq.tabulate(cols)(c => at(index(r, c)))
 
   /** Snapshot of column `c`, top to bottom. Same guarantees as `row`. */
   def col(c: Int): IndexedSeq[T] =
-    if !containsCol(c) then
-      throw new IndexOutOfBoundsException(s"col $c outside 0 until $cols")
+    if !containsCol(c) then throw new IndexOutOfBoundsException(s"col $c outside 0 until $cols")
     IndexedSeq.tabulate(rows)(r => at(index(r, c)))
 
   /** Inverse of `Grid.fromRows`: one snapshot `IndexedSeq` per row. */
   def toRows: IndexedSeq[IndexedSeq[T]] =
     (0 until rows).map(row)
 
-  /** In-bounds orthogonal neighbours of `p`, clockwise from Up: 4 inside, 3 on
-    * an edge, 2 in a corner. Strict, so safe to traverse more than once.
+  /** In-bounds orthogonal neighbours of `p`, clockwise from Up: 4 inside, 3 on an edge, 2 in a
+    * corner. Strict, so safe to traverse more than once.
     */
   def neighbours4(p: Position): Seq[Position] =
     GridLike.dirs4.map(p + _).filter(contains)
 
-  /** In-bounds neighbours of `p` including diagonals, clockwise from Up: 8
-    * inside, 5 on an edge, 3 in a corner.
+  /** In-bounds neighbours of `p` including diagonals, clockwise from Up: 8 inside, 5 on an edge, 3
+    * in a corner.
     */
   def neighbours8(p: Position): Seq[Position] =
     GridLike.dirs8.map(p + _).filter(contains)
@@ -165,10 +152,9 @@ trait GridLike[+T]:
   //   pairwise link (do p and q join?)   Search.reachable    components
   // All are read-only; see the trait doc for writing the results back.
 
-  /** Cells reachable from `start` by stepping into cells that pass `pred`,
-    * 4-way unless `diagonals`. Read-only: returns positions, changes nothing.
-    * `start` is included even if `!pred(start)`; outside the grid gives
-    * `Set.empty` (unlike `apply`, which throws).
+  /** Cells reachable from `start` by stepping into cells that pass `pred`, 4-way unless
+    * `diagonals`. Read-only: returns positions, changes nothing. `start` is included even if
+    * `!pred(start)`; outside the grid gives `Set.empty` (unlike `apply`, which throws).
     * {{{
     * g.flood(p)(g(_) != '#')                  // open area around p
     * g.flood(p)(q => g(q) == g(p))            // p's same-value region
@@ -178,19 +164,18 @@ trait GridLike[+T]:
     * val painted = g.mutate(m => for q <- g.flood(p)(g(_) == '.') do m(q) = 'X')
     * for q <- m.flood(p)(m(_) == '.') do m(q) = 'X'
     * }}}
-    * Safe to paint in a loop like this: the whole set is found before the first
-    * write, so writes can't change what the flood reaches.
+    * Safe to paint in a loop like this: the whole set is found before the first write, so writes
+    * can't change what the flood reaches.
     *
-    * For rules comparing the cell you leave with the one you enter, use
-    * `Search.reachable`.
+    * For rules comparing the cell you leave with the one you enter, use `Search.reachable`.
     */
   def flood(start: Position, diagonals: Boolean = false)(
     pred: Position => Boolean
   ): Set[Position] =
     floodFrom(Iterator.single(start), diagonals)(pred)
 
-  /** `flood` from several starts at once; starts outside the grid are skipped,
-    * the rest are always included.
+  /** `flood` from several starts at once; starts outside the grid are skipped, the rest are always
+    * included.
     * {{{
     * val open = (p: Position) => g(p) == '.'
     * g.floodFrom(g.positions.filter(g.onBorder).filter(open))(open) // outside
@@ -204,14 +189,13 @@ trait GridLike[+T]:
       val neighbours = if diagonals then neighbours8(p) else neighbours4(p)
       neighbours.filter(pred)
 
-  /** Splits `starts` into groups of touching cells, joining `p` and a neighbour
-    * `q` when `linked(p, q)`; ordered by each group's first start. The general
-    * form behind `regions*`: use it when joining depends on both cells, not on
-    * each one alone.
+  /** Splits `starts` into groups of touching cells, joining `p` and a neighbour `q` when
+    * `linked(p, q)`; ordered by each group's first start. The general form behind `regions*`: use
+    * it when joining depends on both cells, not on each one alone.
     *
-    * `linked` must be symmetric (`linked(p, q) == linked(q, p)`), otherwise a
-    * cell can land in several groups. Groups also grow through cells not in
-    * `starts` if `linked` lets them; starts outside the grid are skipped.
+    * `linked` must be symmetric (`linked(p, q) == linked(q, p)`), otherwise a cell can land in
+    * several groups. Groups also grow through cells not in `starts` if `linked` lets them; starts
+    * outside the grid are skipped.
     * {{{
     * // pipes that point at each other; a per-cell rule can't see this
     * g.components(g.findAll(isPipe)): (p, q) =>
@@ -225,9 +209,8 @@ trait GridLike[+T]:
       val neighbours = if diagonals then neighbours8(p) else neighbours4(p)
       neighbours.filter(linked(p, _))
 
-  /** `components` over every cell, 4-way. For 8-way:
-    * `g.components(diagonals = true)(linked)`; for a subset of cells, pass the
-    * starts: `g.components(cells)(linked)`.
+  /** `components` over every cell, 4-way. For 8-way: `g.components(diagonals = true)(linked)`; for
+    * a subset of cells, pass the starts: `g.components(cells)(linked)`.
     * {{{
     * g.components((p, q) => linkedPipes(p, q))
     * }}}
@@ -241,8 +224,8 @@ trait GridLike[+T]:
   ): Seq[Set[Position]] =
     components(positions, diagonals)(linked)
 
-  /** Every same-value 4-way region; each cell in exactly one, ordered by first
-    * cell (row-major). For one cell's region: `g.flood(p)(q => g(q) == g(p))`.
+  /** Every same-value 4-way region; each cell in exactly one, ordered by first cell (row-major).
+    * For one cell's region: `g.flood(p)(q => g(q) == g(p))`.
     */
   def regions: Seq[Set[Position]] = regions(diagonals = false)
 
@@ -250,10 +233,9 @@ trait GridLike[+T]:
   def regions(diagonals: Boolean): Seq[Set[Position]] =
     regionsBy(apply(_), diagonals)
 
-  /** Every region of touching cells with equal `key`; each cell in exactly one,
-    * ordered by first cell (row-major). The key sees the position, so it can
-    * use the value (`p => isWall(g(p))`) or the place (`_.row < 5`). Different
-    * values with the same key join.
+  /** Every region of touching cells with equal `key`; each cell in exactly one, ordered by first
+    * cell (row-major). The key sees the position, so it can use the value (`p => isWall(g(p))`) or
+    * the place (`_.row < 5`). Different values with the same key join.
     */
   def regionsBy[K](
     key: Position => K,
@@ -261,14 +243,14 @@ trait GridLike[+T]:
   ): Seq[Set[Position]] =
     components(positions, diagonals)((p, q) => key(p) == key(q))
 
-  /** Groups of touching cells that pass `pred`; cells failing it belong to no
-    * group and separate the others. Ordered by first cell (row-major).
+  /** Groups of touching cells that pass `pred`; cells failing it belong to no group and separate
+    * the others. Ordered by first cell (row-major).
     * {{{
     * g.regionsWhere(g(_) != '.')          // islands of non-empty cells
     * g.regionsWhere(g(_) == '#', true)    // 8-way blobs of '#'
     * }}}
-    * `pred` sees one cell at a time: touching cells join even if they don't
-    * "connect" in your puzzle's sense. For that, use `components`.
+    * `pred` sees one cell at a time: touching cells join even if they don't "connect" in your
+    * puzzle's sense. For that, use `components`.
     */
   def regionsWhere(
     pred: Position => Boolean,
@@ -280,8 +262,8 @@ trait GridLike[+T]:
   def find(pred: T => Boolean): Option[Position] =
     (0 until size).find(i => pred(at(i))).map(position)
 
-  /** Every matching position in row-major order. Lazy and reusable, but each
-    * traversal rescans the grid: call `.toVector` once if you reuse it.
+  /** Every matching position in row-major order. Lazy and reusable, but each traversal rescans the
+    * grid: call `.toVector` once if you reuse it.
     */
   def findAll(pred: T => Boolean): View[Position] =
     (0 until size).view.filter(i => pred(at(i))).map(position)
@@ -289,9 +271,8 @@ trait GridLike[+T]:
   def count(pred: T => Boolean): Int =
     (0 until size).count(i => pred(at(i)))
 
-  /** Rows joined by `\n`, no trailing newline. For non-empty `Char` grids
-    * (without `\r`/`\n` cells) this round-trips:
-    * `Grid.parse(g.mkString()) == g`.
+  /** Rows joined by `\n`, no trailing newline. For non-empty `Char` grids (without `\r`/`\n` cells)
+    * this round-trips: `Grid.parse(g.mkString()) == g`.
     */
   def mkString(show: T => String = _.toString): String =
     (0 until rows).map(r => row(r).map(show).mkString).mkString("\n")
@@ -307,15 +288,14 @@ object GridLike:
   private val dirs4: Vector[Direction] = Direction.values.toVector
   private val dirs8: Vector[Direction8] = Direction8.values.toVector
 
-/** Immutable grid backed by a `Vector`. Every update returns a new grid; for
-  * many updates in a row, use `mutate`, `withMutable`, or `toMutable`.
+/** Immutable grid backed by a `Vector`. Every update returns a new grid; for many updates in a row,
+  * use `mutate`, `withMutable`, or `toMutable`.
   *
-  * Build with `Grid.parse`, `fromLines`, `fromRows`, `fill`, `tabulate`, or
-  * `from`. The constructor is private and checks the shape, so a grid with
-  * negative dimensions or the wrong cell count cannot exist.
+  * Build with `Grid.parse`, `fromLines`, `fromRows`, `fill`, `tabulate`, or `from`. The constructor
+  * is private and checks the shape, so a grid with negative dimensions or the wrong cell count
+  * cannot exist.
   *
-  * Equality compares dimensions and cells, so grids work as `Set` keys, e.g.
-  * for cycle detection.
+  * Equality compares dimensions and cells, so grids work as `Set` keys, e.g. for cycle detection.
   */
 final case class Grid[T] private (
   rows: Int,
@@ -346,14 +326,12 @@ final case class Grid[T] private (
   def mapWithPosition[U](f: (Position, T) => U): Grid[U] =
     Grid(rows, cols, Vector.tabulate(size)(i => f(position(i), grid(i))))
 
-  /** 90° clockwise: the left column becomes the top row. Swaps `rows` and
-    * `cols`.
+  /** 90° clockwise: the left column becomes the top row. Swaps `rows` and `cols`.
     */
   def turnRight: Grid[T] =
     Grid.tabulate(cols, rows)(p => at(index(rows - 1 - p.col, p.row)))
 
-  /** 90° counter-clockwise: the right column becomes the top row. Swaps `rows`
-    * and `cols`.
+  /** 90° counter-clockwise: the right column becomes the top row. Swaps `rows` and `cols`.
     */
   def turnLeft: Grid[T] =
     Grid.tabulate(cols, rows)(p => at(index(p.col, cols - 1 - p.row)))
@@ -369,15 +347,13 @@ final case class Grid[T] private (
   def flipUpDown: Grid[T] =
     Grid.tabulate(rows, cols)(p => at(index(rows - 1 - p.row, p.col)))
 
-  /** Mirror across the main diagonal: row r becomes column r. Swaps `rows` and
-    * `cols`.
+  /** Mirror across the main diagonal: row r becomes column r. Swaps `rows` and `cols`.
     */
   def transpose: Grid[T] =
     Grid.tabulate(cols, rows)(p => at(index(p.col, p.row)))
 
-  /** All 8 rotations and mirror images, in `Point.orientations` order: 4 right
-    * turns of the original, then 4 of `flipLeftRight`. Symmetric grids repeat;
-    * add `.distinct` if that matters.
+  /** All 8 rotations and mirror images, in `Point.orientations` order: 4 right turns of the
+    * original, then 4 of `flipLeftRight`. Symmetric grids repeat; add `.distinct` if that matters.
     */
   def orientations: Seq[Grid[T]] =
     for
@@ -391,8 +367,8 @@ final case class Grid[T] private (
   def toMutable(using ClassTag[T]): Grid.Mutable[T] =
     Grid.Mutable.from(rows, cols, grid)
 
-  /** Runs `f` on an independent mutable copy and returns `f`'s result directly,
-    * without freezing back to `Grid`. This grid is unchanged.
+  /** Runs `f` on an independent mutable copy and returns `f`'s result directly, without freezing
+    * back to `Grid`. This grid is unchanged.
     * {{{
     * val loops = candidates.count: wall =>
     *   g.withMutable { m => m(wall) = '#'; causesLoop(m) }
@@ -401,8 +377,7 @@ final case class Grid[T] private (
   def withMutable[R](using ClassTag[T])(f: Grid.Mutable[T] => R): R =
     f(toMutable)
 
-  /** Batch edit: runs `f` on a mutable copy and returns the result frozen. This
-    * grid is unchanged.
+  /** Batch edit: runs `f` on a mutable copy and returns the result frozen. This grid is unchanged.
     * {{{
     * val opened = g.mutate { m =>
     *   for p <- doors do m(p) = '.'
@@ -416,8 +391,8 @@ final case class Grid[T] private (
 
 end Grid
 
-/** Factories (`parse`, `fromLines`, `fromRows`, `fill`, `tabulate`, `from`) and
-  * [[Grid.Mutable]] companion for [[Grid]].
+/** Factories (`parse`, `fromLines`, `fromRows`, `fill`, `tabulate`, `from`) and [[Grid.Mutable]]
+  * companion for [[Grid]].
   */
 object Grid:
   private def requireSize(rows: Int, cols: Int): Unit =
@@ -428,14 +403,14 @@ object Grid:
     requireSize(rows, cols)
     require(cells == rows * cols, s"expected ${rows * cols} cells, got $cells")
 
-  /** Builds from cells in row-major order. Accepts any collection; a `Vector`
-    * is used as is, without copying. Throws if the count is not `rows * cols`.
+  /** Builds from cells in row-major order. Accepts any collection; a `Vector` is used as is,
+    * without copying. Throws if the count is not `rows * cols`.
     */
   def from[T](rows: Int, cols: Int, grid: IterableOnce[T]): Grid[T] =
     Grid(rows, cols, Vector.from(grid))
 
-  /** Builds from nested rows: `Seq[Seq[T]]`, `List[Vector[T]]`, iterators, and
-    * so on. Every row must have the same length.
+  /** Builds from nested rows: `Seq[Seq[T]]`, `List[Vector[T]]`, iterators, and so on. Every row
+    * must have the same length.
     */
   def fromRows[T](rows: IterableOnce[IterableOnce[T]]): Grid[T] =
     val rs = rows.iterator.map(Vector.from).toVector
@@ -443,8 +418,8 @@ object Grid:
     require(rs.forall(_.size == cols), "ragged rows")
     from(rs.size, cols, rs.flatten)
 
-  /** `Array[Array[T]]` needs its own overload: an inner `Array` is not an
-    * `IterableOnce`, and Scala does not convert nested elements implicitly.
+  /** `Array[Array[T]]` needs its own overload: an inner `Array` is not an `IterableOnce`, and Scala
+    * does not convert nested elements implicitly.
     */
   def fromRows[T](rows: Array[Array[T]]): Grid[T] =
     fromRows(rows.iterator.map(_.iterator))
@@ -476,9 +451,8 @@ object Grid:
     val all = text.linesIterator.toVector
     all.take(all.lastIndexWhere(_.nonEmpty) + 1)
 
-  /** One row per line, each `Char` mapped by `f`. Accepts `Input.lines`
-    * directly. Throws on ragged lines; trailing blank lines are not dropped
-    * here, use `parse` for raw text.
+  /** One row per line, each `Char` mapped by `f`. Accepts `Input.lines` directly. Throws on ragged
+    * lines; trailing blank lines are not dropped here, use `parse` for raw text.
     */
   def fromLines[T](lines: IterableOnce[String])(f: Char => T): Grid[T] =
     val (ls, rows, cols) = checkedLines(lines)
@@ -487,8 +461,8 @@ object Grid:
   def fromLines(lines: IterableOnce[String]): Grid[Char] =
     fromLines(lines)(identity[Char])
 
-  /** Parses a newline-separated block. Handles `\r\n` and drops trailing blank
-    * lines. Spaces inside lines are kept as cells.
+  /** Parses a newline-separated block. Handles `\r\n` and drops trailing blank lines. Spaces inside
+    * lines are kept as cells.
     */
   def parse[T](text: String)(f: Char => T): Grid[T] =
     fromLines(trimmedLines(text))(f)
@@ -496,15 +470,13 @@ object Grid:
   def parse(text: String): Grid[Char] =
     parse(text)(identity[Char])
 
-  /** Mutable grid backed by an `Array`; `ClassTag` keeps `Char` and `Int` cells
-    * unboxed. Same read API as `Grid`, plus in-place writes: `m(p) = value`.
+  /** Mutable grid backed by an `Array`; `ClassTag` keeps `Char` and `Int` cells unboxed. Same read
+    * API as `Grid`, plus in-place writes: `m(p) = value`.
     *
-    * Equality is by reference, like `Array`; compare contents with `freeze`.
-    * Turns and flips are not available in place, since they can change the
-    * shape: use `m.freeze.turnRight.toMutable`.
+    * Equality is by reference, like `Array`; compare contents with `freeze`. Turns and flips are
+    * not available in place, since they can change the shape: use `m.freeze.turnRight.toMutable`.
     */
-  final class Mutable[T] private (val rows: Int, val cols: Int, grid: Array[T])
-      extends GridLike[T]:
+  final class Mutable[T] private (val rows: Int, val cols: Int, grid: Array[T]) extends GridLike[T]:
     Grid.requireShape(rows, cols, grid.length)
 
     override def values: IndexedSeqView[T] = grid.view
@@ -518,8 +490,7 @@ object Grid:
     def update(p: Position, value: T): Unit =
       update(p.row, p.col, value)
 
-    /** Replaces one cell with `f(old)`, e.g. `m.updateWith(p)(_ + 1)`. Throws
-      * outside the grid.
+    /** Replaces one cell with `f(old)`, e.g. `m.updateWith(p)(_ + 1)`. Throws outside the grid.
       */
     def updateWith(r: Int, c: Int)(f: T => T): Unit =
       val i = checkedIndex(r, c)
@@ -549,12 +520,11 @@ object Grid:
     def freeze: Grid[T] = Grid(rows, cols, grid.toVector)
   end Mutable
 
-  /** Same factories as `Grid`. `fill`, `tabulate`, `from`, `fromLines`, and
-    * `parse` write straight into an `Array`; `fromRows` goes through `Grid`.
+  /** Same factories as `Grid`. `fill`, `tabulate`, `from`, `fromLines`, and `parse` write straight
+    * into an `Array`; `fromRows` goes through `Grid`.
     */
   object Mutable:
-    /** Builds from cells in row-major order. Throws if the count is not
-      * `rows * cols`.
+    /** Builds from cells in row-major order. Throws if the count is not `rows * cols`.
       */
     def from[T: ClassTag](
       rows: Int,
@@ -587,8 +557,7 @@ object Grid:
     def fromRows[T: ClassTag](rows: Array[Array[T]]): Mutable[T] =
       Grid.fromRows(rows).toMutable
 
-    /** See `Grid.fromLines`. Writes straight into an `Array` without an
-      * intermediate `Grid`.
+    /** See `Grid.fromLines`. Writes straight into an `Array` without an intermediate `Grid`.
       */
     def fromLines[T: ClassTag](lines: IterableOnce[String])(
       f: Char => T
@@ -604,8 +573,7 @@ object Grid:
     def fromLines(lines: IterableOnce[String]): Mutable[Char] =
       fromLines(lines)(identity[Char])
 
-    /** See `Grid.parse`. Writes straight into an `Array` without an
-      * intermediate `Grid`.
+    /** See `Grid.parse`. Writes straight into an `Array` without an intermediate `Grid`.
       */
     def parse[T: ClassTag](text: String)(f: Char => T): Mutable[T] =
       fromLines(trimmedLines(text))(f)

@@ -3,9 +3,8 @@ package elven.algebra
 import scala.reflect.ClassTag
 import Monoid.*
 
-/** Solves systems of linear equations with any number type that has a
-  * `Fractional` and a `ZeroTest`: `Double` for speed, `Rational` for exact
-  * answers.
+/** Solves systems of linear equations with any number type that has a `Fractional` and a
+  * `ZeroTest`: `Double` for speed, `Rational` for exact answers.
   */
 object LinearSystem:
   /** Whether a value counts as 0 during elimination. */
@@ -19,8 +18,7 @@ object LinearSystem:
     /** Exact: only 0 is 0. */
     given ZeroTest[Rational] = _.isZero
 
-  /** Coefficients followed by the right-hand side: `2x + y = 5` is
-    * `Array(2, 1, 5)`.
+  /** Coefficients followed by the right-hand side: `2x + y = 5` is `Array(2, 1, 5)`.
     */
   type Row[T] = Array[T]
 
@@ -28,16 +26,15 @@ object LinearSystem:
     * `Equation(Map("x" -> 2.0, "y" -> 1.0), 5.0)`. A missing variable counts as 0.
     */
   final case class Equation[K, T](coeffs: Map[K, T], rhs: T):
-    /** Adds `coeff × variable` to the left-hand side. If `variable` is already
-      * there, the coefficients are added: `(2x = 5).plus("x", 1.0)` is
-      * `3x = 5`.
+    /** Adds `coeff × variable` to the left-hand side. If `variable` is already there, the
+      * coefficients are added: `(2x = 5).plus("x", 1.0)` is `3x = 5`.
       */
     def plus(variable: K, coeff: T)(using num: Fractional[T]): Equation[K, T] =
       copy(coeffs = coeffs |+| Map(variable -> coeff))
 
   object Equation:
-    /** `variable = value`: `fixed("x", 5.0)` is `x = 5`. Chain `plus` to add
-      * more variables: `fixed("x", 5.0).plus("y", -1.0)` is `x − y = 5`.
+    /** `variable = value`: `fixed("x", 5.0)` is `x = 5`. Chain `plus` to add more variables:
+      * `fixed("x", 5.0).plus("y", -1.0)` is `x − y = 5`.
       */
     def fixed[K, T](variable: K, value: T)(using
       num: Fractional[T]
@@ -45,8 +42,8 @@ object LinearSystem:
       Equation(Map(variable -> num.one), value)
 
     /** An equation whose right-hand side is 0: `2X − A − B = 0` is
-      * `equalsZero("X" -> 2.0, "A" -> -1.0, "B" -> -1.0)`. A variable listed
-      * twice has its coefficients added, like `plus`.
+      * `equalsZero("X" -> 2.0, "A" -> -1.0, "B" -> -1.0)`. A variable listed twice has its
+      * coefficients added, like `plus`.
       */
     def equalsZero[K, T](terms: (K, T)*)(using
       num: Fractional[T]
@@ -55,9 +52,8 @@ object LinearSystem:
 
   /** What `solve` found.
     *
-    * `values` has every variable with exactly one possible value.
-    * `undetermined` has every variable that can take many values. A variable in
-    * neither set never appeared in any equation.
+    * `values` has every variable with exactly one possible value. `undetermined` has every variable
+    * that can take many values. A variable in neither set never appeared in any equation.
     */
   final case class Solution[K, T](values: Map[K, T], undetermined: Set[K]):
     /** Every variable has exactly one value: the whole system has one answer.
@@ -76,27 +72,26 @@ object LinearSystem:
         )
       )
 
-    /** `variable`'s value as a whole number: `None` if it's undetermined or a
-      * fraction. Only for exact `Rational` solutions: with `Double`, rounding
-      * during solving makes "is it whole?" unreliable.
+    /** `variable`'s value as a whole number: `None` if it's undetermined or a fraction. Only for
+      * exact `Rational` solutions: with `Double`, rounding during solving makes "is it whole?"
+      * unreliable.
       */
     def whole(variable: K)(using ev: T <:< Rational): Option[BigInt] =
       get(variable).flatMap(ev(_).toWhole)
 
-    /** Every determined value as a whole number, or `None` if any is a
-      * fraction. Undetermined variables are ignored. Only for exact `Rational`
-      * solutions.
+    /** Every determined value as a whole number, or `None` if any is a fraction. Undetermined
+      * variables are ignored. Only for exact `Rational` solutions.
       */
     def wholeValues(using ev: T <:< Rational): Option[Map[K, BigInt]] =
       Option.when(values.values.forall(ev(_).isWhole)):
         values.view.mapValues(ev(_).num).toMap
+  end Solution
 
   /** Finds every variable that has exactly one possible value.
     *
-    * A variable is determined when it has the same value in every solution of
-    * the system. Variables that can take many values are left out: `x − y = 3`
-    * alone determines nothing, and adding `z = 5` determines `z`. See
-    * `Solution`.
+    * A variable is determined when it has the same value in every solution of the system. Variables
+    * that can take many values are left out: `x − y = 3` alone determines nothing, and adding
+    * `z = 5` determines `z`. See `Solution`.
     *
     * `None` only when the equations contradict each other (no solution at all).
     */
@@ -121,15 +116,13 @@ object LinearSystem:
           .toMap
         Solution(values, vars.toSet -- values.keySet)
 
-  /** Solves a system of linear equations given as rows, by Gauss-Jordan
-    * elimination.
+  /** Solves a system of linear equations given as rows, by Gauss-Jordan elimination.
     *
-    * Each row is the coefficients followed by the right-hand side. Needs at
-    * least as many equations as unknowns; extra equations must agree.
+    * Each row is the coefficients followed by the right-hand side. Needs at least as many equations
+    * as unknowns; extra equations must agree.
     *
-    * `None` when there's no single solution or the rows have different lengths.
-    * A single solution means one value for every unknown at once: the whole
-    * system has exactly one answer.
+    * `None` when there's no single solution or the rows have different lengths. A single solution
+    * means one value for every unknown at once: the whole system has exactly one answer.
     */
   def solveMatrix[T: Fractional: ZeroTest: ClassTag](
     matrix: IndexedSeq[Row[T]]
@@ -145,11 +138,10 @@ object LinearSystem:
 
   /** Rows during and after Gauss-Jordan elimination.
     *
-    * The first `pivotCols.size` rows are pivot rows: row `r` has a 1 in column
-    * `pivotCols(r)` and 0 in every other pivot column. The remaining rows are
-    * leftovers, with every coefficient 0.
+    * The first `pivotCols.size` rows are pivot rows: row `r` has a 1 in column `pivotCols(r)` and 0
+    * in every other pivot column. The remaining rows are leftovers, with every coefficient 0.
     */
-  private final case class Reduced[T: Fractional: ZeroTest: ClassTag](
+  final private case class Reduced[T: Fractional: ZeroTest: ClassTag](
     matrix: Vector[Row[T]],
     pivotCols: Vector[Int]
   ):
@@ -170,10 +162,9 @@ object LinearSystem:
       pivotCols.zipWithIndex.collect:
         case (col, r) if onlyPivot(matrix(r), col) => col -> matrix(r).last
 
-    /** Pivots on `col` using a row that has no pivot yet: scales it so `col` is
-      * 1, moves it to `nextRow`, and clears `col` in every other row. If no
-      * such row has a nonzero entry in `col`, the column is free and nothing
-      * changes.
+    /** Pivots on `col` using a row that has no pivot yet: scales it so `col` is 1, moves it to
+      * `nextRow`, and clears `col` in every other row. If no such row has a nonzero entry in `col`,
+      * the column is free and nothing changes.
       */
     def eliminate(col: Int): Reduced[T] =
       (nextRow until matrix.size)
@@ -197,10 +188,11 @@ object LinearSystem:
     /** The row's only nonzero coefficient is its pivot at `col`. */
     private def onlyPivot(row: Row[T], col: Int): Boolean =
       row.indices.init.forall(j => j == col || isZero(row(j)))
+  end Reduced
 
   private object Reduced:
-    /** Gauss-Jordan elimination over the first `unknowns` columns, skipping
-      * columns without a pivot (free variables). `None` on a contradiction.
+    /** Gauss-Jordan elimination over the first `unknowns` columns, skipping columns without a pivot
+      * (free variables). `None` on a contradiction.
       */
     def from[T: Fractional: ZeroTest: ClassTag](unknowns: Int)(
       matrix: Vector[Row[T]]
@@ -210,3 +202,4 @@ object LinearSystem:
           _.eliminate(_)
         )
       Option.when(reduced.noContradictions)(reduced)
+end LinearSystem

@@ -65,3 +65,4 @@ class IterateSuite extends munit.FunSuite:
     assertEquals(Iterate.times(0, n)(_ + 1), n)
     assertEquals(Iterate.fixedPoint(n)(x => if x > 0 then x - 1 else 0), 0)
     assertEquals(Iterate.terminal(n)(x => Option.when(x > 0)(x - 1)), 0)
+end IterateSuite

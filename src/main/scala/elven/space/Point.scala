@@ -2,8 +2,8 @@ package elven.space
 
 import elven.graph.Iterate
 
-/** A Cartesian point: `x` grows right, `y` grows up. Moves with `Cardinal`. For
-  * cells of a 2D array, use `Position`.
+/** A Cartesian point: `x` grows right, `y` grows up. Moves with `Cardinal`. For cells of a 2D
+  * array, use `Position`.
   */
 final case class Point(x: Int, y: Int):
   def +(other: Point): Point = Point(x + other.x, y + other.y)
@@ -36,15 +36,15 @@ final case class Point(x: Int, y: Int):
 
   /** Mirror top ↔ bottom: negates `y`. */
   def flipY: Point = Point(x, -y)
+end Point
 
 /** Symmetry transformations (`orientations`) for [[Point]]. */
 object Point:
-  /** All 8 2D dihedral symmetries around `(0, 0)`: 4 clockwise 90° turns of the
-    * point, then 4 clockwise 90° turns of `flipX`.
+  /** All 8 2D dihedral symmetries around `(0, 0)`: 4 clockwise 90° turns of the point, then 4
+    * clockwise 90° turns of `flipX`.
     */
   val orientations: Seq[Point => Point] =
     for
       flipped <- Seq(false, true)
       turns <- 0 until 4
-    yield point =>
-      Iterate.times(if flipped then point.flipX else point, turns)(_.turnRight)
+    yield point => Iterate.times(if flipped then point.flipX else point, turns)(_.turnRight)

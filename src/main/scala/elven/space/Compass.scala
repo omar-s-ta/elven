@@ -1,8 +1,7 @@
 package elven.space
 
-/** One of 8 steps between Cartesian points: x grows right, y grows up.
-  * Clockwise from N. For the 4 orthogonal steps only, use `Cardinal`. For 2D
-  * arrays, use `Direction8`.
+/** One of 8 steps between Cartesian points: x grows right, y grows up. Clockwise from N. For the 4
+  * orthogonal steps only, use `Cardinal`. For 2D arrays, use `Direction8`.
   */
 enum Compass(val dx: Int, val dy: Int):
   case N extends Compass(0, 1)
@@ -35,6 +34,7 @@ enum Compass(val dx: Int, val dy: Int):
   /** `None` for diagonals. Relies on both enums listing clockwise from Up/N. */
   def toCardinal: Option[Cardinal] =
     Option.when(!isDiagonal)(Cardinal.fromOrdinal(ordinal / 2))
+end Compass
 
 /** Orthogonal and diagonal subsets of [[Compass]]. */
 object Compass:
@@ -44,8 +44,7 @@ object Compass:
   val orthogonal: IndexedSeq[Compass] =
     values.toIndexedSeq.filterNot(_.isDiagonal)
 
-  /** The 4 intercardinal directions (`NE`, `SE`, `SW`, `NW`), clockwise from
-    * `NE`.
+  /** The 4 intercardinal directions (`NE`, `SE`, `SW`, `NW`), clockwise from `NE`.
     */
   val diagonal: IndexedSeq[Compass] =
     values.toIndexedSeq.filter(_.isDiagonal)

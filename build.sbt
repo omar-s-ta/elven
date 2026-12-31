@@ -51,7 +51,7 @@ lazy val elven = (projectMatrix in file("."))
     name := "elven",
     libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test,
     Compile / doc / scalacOptions ++= {
-      val ref = if (isSnapshot.value) "main" else s"v${version.value}"
+      val ref = if isSnapshot.value then "main" else s"v${version.value}"
       val srcRoot = (LocalRootProject / baseDirectory).value.toPath.resolve("src")
       Seq(
         "-project",

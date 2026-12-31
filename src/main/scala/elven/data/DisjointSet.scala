@@ -1,26 +1,25 @@
 package elven.data
 
-import scala.collection.{IndexedSeqView, mutable}
+import scala.collection.{mutable, IndexedSeqView}
 
-/** Union-find (disjoint-set) structures: partitions of elements into non-empty,
-  * non-overlapping sets that only ever merge.
+/** Union-find (disjoint-set) structures: partitions of elements into non-empty, non-overlapping
+  * sets that only ever merge.
   *
-  *   - `DisjointSet.Ints`: dense ids `0 until size`, no hashing or boxing. The
-  *     fastest; pair it with `Grid.idOf` for grid cells.
+  *   - `DisjointSet.Ints`: dense ids `0 until size`, no hashing or boxing. The fastest; pair it
+  *     with `Grid.idOf` for grid cells.
   *   - `DisjointSet.Mutable[T]`: any element type, grows as elements are added.
   *
-  * Both are mutable and not thread-safe; even reads shorten paths internally
-  * (path halving). Groups never split: take a `copy()` to keep a snapshot.
-  * `union` returns `false` when both were already in the same set, i.e. when
-  * adding that edge to a graph would close a cycle.
+  * Both are mutable and not thread-safe; even reads shorten paths internally (path halving). Groups
+  * never split: take a `copy()` to keep a snapshot. `union` returns `false` when both were already
+  * in the same set, i.e. when adding that edge to a graph would close a cycle.
   */
 object DisjointSet:
 
-  /** Union-find over dense ids `0 until size`: amortised O(α(n)) `find`,
-    * `union`, `connected` and `setSize`; `setOf` in O(|set|).
+  /** Union-find over dense ids `0 until size`: amortised O(α(n)) `find`, `union`, `connected` and
+    * `setSize`; `setOf` in O(|set|).
     *
-    * An id outside `0 until size` is a bug, so it throws
-    * `IndexOutOfBoundsException`; check with `contains` for external input.
+    * An id outside `0 until size` is a bug, so it throws `IndexOutOfBoundsException`; check with
+    * `contains` for external input.
     * {{{
     * val paths = DisjointSet.Ints(g.size)
     * paths.union(g.idOf(p), g.idOf(q))   // false: already connected, a cycle
@@ -81,8 +80,8 @@ object DisjointSet:
       do ()
       b.result()
 
-    /** Every set, ordered by its smallest id. O(size): scanning ids in order
-      * meets each set's smallest id first.
+    /** Every set, ordered by its smallest id. O(size): scanning ids in order meets each set's
+      * smallest id first.
       */
     def components: Seq[Set[Int]] =
       val seenRoots = mutable.BitSet()
@@ -135,8 +134,7 @@ object DisjointSet:
     private[DisjointSet] def nextAt(i: Int): Int = next(i)
 
     private def check(x: Int): Int =
-      if !contains(x) then
-        throw IndexOutOfBoundsException(s"$x is not in 0 until $n")
+      if !contains(x) then throw IndexOutOfBoundsException(s"$x is not in 0 until $n")
       x
 
     private def grow(): Unit =
@@ -159,16 +157,12 @@ object DisjointSet:
     private[DisjointSet] def withCapacity(cap: Int): Ints =
       new Ints(new Array(cap), new Array(cap), new Array(cap), 0, 0)
 
-  end Ints
-
-  /** Union-find over elements of any type, growing as elements are added:
-    * amortised O(α(n)) `union`, `connected`, `representative`, `setSize`;
-    * `setOf` in O(|set|). Each call hashes its keys; when elements already are
-    * `0 until n`, `DisjointSet.Ints` is several times faster.
+  /** Union-find over elements of any type, growing as elements are added: amortised O(α(n))
+    * `union`, `connected`, `representative`, `setSize`; `setOf` in O(|set|). Each call hashes its
+    * keys; when elements already are `0 until n`, `DisjointSet.Ints` is several times faster.
     *
-    * `union` adds missing elements. Queries on absent elements never throw:
-    * `connected` is `false`, `representative` is `None`, `setSize` is `0`,
-    * `setOf` is `Set.empty`.
+    * `union` adds missing elements. Queries on absent elements never throw: `connected` is `false`,
+    * `representative` is `None`, `setSize` is `0`, `setOf` is `Set.empty`.
     * {{{
     * val ds = DisjointSet.Mutable("a", "b", "c")
     * ds.union("a", "b")        // true
@@ -192,8 +186,7 @@ object DisjointSet:
 
     def contains(x: T): Boolean = ids.contains(x)
 
-    /** Every element in insertion order. A live view: reflects later
-      * `add`/`union` calls.
+    /** Every element in insertion order. A live view: reflects later `add`/`union` calls.
       */
     def elements: IndexedSeqView[T] = elems.view
 
@@ -203,26 +196,23 @@ object DisjointSet:
       idOrAdd(x)
       size > before
 
-    /** Merges the sets of `a` and `b`, adding either if missing. `true` iff two
-      * different sets were merged; `false` means they were already connected,
-      * so an edge a-b would close a cycle. Kruskal's MST in one line:
-      * `edges.sortBy(_.weight).filter(e => ds.union(e.from, e.to))`.
+    /** Merges the sets of `a` and `b`, adding either if missing. `true` iff two different sets were
+      * merged; `false` means they were already connected, so an edge a-b would close a cycle.
+      * Kruskal's MST in one line: `edges.sortBy(_.weight).filter(e => ds.union(e.from, e.to))`.
       */
     def union(a: T, b: T): Boolean =
       val ia = idOrAdd(a)
       core.link(ia, idOrAdd(b))
 
-    /** Both present and in the same set; `false` if either is absent, even when
-      * `a == b`.
+    /** Both present and in the same set; `false` if either is absent, even when `a == b`.
       */
     def connected(a: T, b: T): Boolean =
       (ids.get(a), ids.get(b)) match
         case (Some(ia), Some(ib)) => core.root(ia) == core.root(ib)
-        case _                    => false
+        case _ => false
 
-    /** A canonical member of `x`'s set (`representative(a) ==
-      * representative(b)` iff `connected(a, b)`), or `None` if absent. Which
-      * member is chosen can change when sets merge.
+    /** A canonical member of `x`'s set (`representative(a) == representative(b)` iff
+      * `connected(a, b)`), or `None` if absent. Which member is chosen can change when sets merge.
       */
     def representative(x: T): Option[T] =
       ids.get(x).map(i => elems(core.root(i)))
@@ -235,8 +225,7 @@ object DisjointSet:
     def setOf(x: T): Set[T] =
       ids.get(x).fold(Set.empty[T])(i => core.setOf(i).map(elems))
 
-    /** Every set, ordered by each set's first inserted element (like
-      * `Search.components`). O(size).
+    /** Every set, ordered by each set's first inserted element (like `Search.components`). O(size).
       */
     def components: Seq[Set[T]] = core.components.map(_.map(elems))
 
@@ -264,8 +253,8 @@ object DisjointSet:
       elements.iterator.foreach(m.add)
       m
 
-    /** Unions every `(a, b)` pair, plus any isolated `elements` that appear in
-      * no pair (like `Graph.undirected(edges, vertices)`).
+    /** Unions every `(a, b)` pair, plus any isolated `elements` that appear in no pair (like
+      * `Graph.undirected(edges, vertices)`).
       */
     def fromPairs[T](
       pairs: IterableOnce[(T, T)],

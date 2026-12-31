@@ -1,7 +1,7 @@
 package elven.space
 
-/** A step between cells of a 2D array: rows grow down, columns grow right. For
-  * Cartesian points, use `Cardinal`.
+/** A step between cells of a 2D array: rows grow down, columns grow right. For Cartesian points,
+  * use `Cardinal`.
   */
 enum Direction(val dr: Int, val dc: Int):
   case Up extends Direction(-1, 0)

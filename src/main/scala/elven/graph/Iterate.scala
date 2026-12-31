@@ -2,17 +2,16 @@ package elven.graph
 
 import scala.annotation.tailrec
 
-/** Repeated application of a step function: a fixed count (`times`), until the
-  * value stops changing (`fixedPoint`), or until no step applies (`terminal`).
+/** Repeated application of a step function: a fixed count (`times`), until the value stops changing
+  * (`fixedPoint`), or until no step applies (`terminal`).
   *
-  * Every method is `@tailrec` and runs in O(1) stack and heap overhead beyond
-  * the states themselves.
+  * Every method is `@tailrec` and runs in O(1) stack and heap overhead beyond the states
+  * themselves.
   */
 object Iterate:
 
-  /** Applies `f` `n` times (`f(...f(start))`), in O(n) time and O(1) space.
-    * `n = 0` returns `start` without calling `f`; negative `n` throws
-    * `IllegalArgumentException`.
+  /** Applies `f` `n` times (`f(...f(start))`), in O(n) time and O(1) space. `n = 0` returns `start`
+    * without calling `f`; negative `n` throws `IllegalArgumentException`.
     * {{{
     * Iterate.times(Direction.Up, 3)(_.turnRight) // Direction.Left
     * }}}
@@ -26,11 +25,10 @@ object Iterate:
 
   /** Steps `start` until `f(x) == x` and returns `x`.
     *
-    * Compares consecutive states with `==`, so `A` needs value equality
-    * (`Grid`, `Set`, `Vector`, case classes — not `Array`, `Grid.Mutable`, or
-    * `Double` subject to rounding), and `f` must eventually settle rather than
-    * cycle. When `f` already knows whether anything changed, prefer `terminal`
-    * to skip comparing whole states.
+    * Compares consecutive states with `==`, so `A` needs value equality (`Grid`, `Set`, `Vector`,
+    * case classes — not `Array`, `Grid.Mutable`, or `Double` subject to rounding), and `f` must
+    * eventually settle rather than cycle. When `f` already knows whether anything changed, prefer
+    * `terminal` to skip comparing whole states.
     * {{{
     * Iterate.fixedPoint(g)(stepAutomaton)
     * }}}
@@ -40,8 +38,8 @@ object Iterate:
     val next = f(start)
     if next == start then start else fixedPoint(next)(f)
 
-  /** Steps `start` while `f` returns `Some`, returning the last state before
-    * `None`. When `f(start)` is `None`, returns `start`.
+  /** Steps `start` while `f` returns `Some`, returning the last state before `None`. When
+    * `f(start)` is `None`, returns `start`.
     * {{{
     * Iterate.terminal(graph)(_.withoutCorners)
     * }}}
@@ -50,4 +48,5 @@ object Iterate:
   def terminal[A](start: A)(f: A => Option[A]): A =
     f(start) match
       case Some(next) => terminal(next)(f)
-      case None       => start
+      case None => start
+end Iterate

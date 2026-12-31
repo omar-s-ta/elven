@@ -72,3 +72,4 @@ class RationalSuite extends munit.FunSuite:
   test("equal values are the same Map key"):
     val counts = Map(Rational(1, 2) -> "half")
     assertEquals(counts.get(Rational(2, 4)), Some("half"))
+end RationalSuite

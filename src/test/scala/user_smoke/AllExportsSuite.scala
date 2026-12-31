@@ -50,9 +50,7 @@ class AllExportsSuite extends munit.FunSuite:
     )
     assertEquals(
       Search
-        .dijkstra(0)(v =>
-          if v < 2 then Seq(Neighbour.nonNeg(v + 1, 3)) else Nil
-        )(2)
+        .dijkstra(0)(v => if v < 2 then Seq(Neighbour.nonNeg(v + 1, 3)) else Nil)(2)
         .value,
       6
     )
@@ -69,3 +67,4 @@ class AllExportsSuite extends munit.FunSuite:
       def solveOne(input: Input): Int = input.lines.size
       def solveTwo(input: Input): Int = 0
     assertEquals(SmokeDay.solveOne(Input.Inline("a\nb")), 2)
+end AllExportsSuite

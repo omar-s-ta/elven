@@ -1,7 +1,7 @@
 package elven.space
 
-/** A Cartesian point with decimal coordinates: `x` grows right, `y` grows up.
-  * For integer grids, use `Point`.
+/** A Cartesian point with decimal coordinates: `x` grows right, `y` grows up. For integer grids,
+  * use `Point`.
   */
 final case class Vec2(x: Double, y: Double):
   def +(other: Vec2): Vec2 = Vec2(x + other.x, y + other.y)
@@ -28,8 +28,8 @@ final case class Vec2(x: Double, y: Double):
   /** 90° clockwise around (0, 0): up becomes right. */
   def turnRight: Vec2 = Vec2(y, -x)
 
-  /** Counter-clockwise rotation around (0, 0) by `radians`. Use
-    * `math.toRadians(degrees)` to convert.
+  /** Counter-clockwise rotation around (0, 0) by `radians`. Use `math.toRadians(degrees)` to
+    * convert.
     */
   def rotate(radians: Double): Vec2 =
     val (s, c) = (math.sin(radians), math.cos(radians))
@@ -47,9 +47,9 @@ final case class Vec2(x: Double, y: Double):
 
   /** Rounds to the nearest integer grid point. */
   def round: Point = Point(math.round(x).toInt, math.round(y).toInt)
+end Vec2
 
-/** Constants (`origin`), integer overloads, and [[Point]] conversion for
-  * [[Vec2]].
+/** Constants (`origin`), integer overloads, and [[Point]] conversion for [[Vec2]].
   */
 object Vec2:
   val origin: Vec2 = Vec2(0.0, 0.0)

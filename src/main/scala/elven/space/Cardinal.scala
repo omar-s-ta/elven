@@ -1,7 +1,6 @@
 package elven.space
 
-/** A step between Cartesian points: x grows right, y grows up. For 2D arrays,
-  * use `Direction`.
+/** A step between Cartesian points: x grows right, y grows up. For 2D arrays, use `Direction`.
   */
 enum Cardinal(val dx: Int, val dy: Int):
   case Up extends Cardinal(0, 1)

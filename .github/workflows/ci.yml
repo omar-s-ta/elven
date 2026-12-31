@@ -24,7 +24,7 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: sbt
       - uses: sbt/setup-sbt@v1
-      - run: sbt "elven/compile; elven/doc; elven/testFull"
+      - run: sbt "scalafmtSbtCheck; scalafmtCheckAll; elven/compile; elven/doc; elven/testFull"
 
   test-native:
     runs-on: ubuntu-24.04

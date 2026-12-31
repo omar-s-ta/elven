@@ -8,12 +8,10 @@ class MonoidSuite extends munit.FunSuite:
     for x <- samples do
       assertEquals(z |+| x, x)
       assertEquals(x |+| z, x)
-    for x <- samples; y <- samples; w <- samples do
-      assertEquals((x |+| y) |+| w, x |+| (y |+| w))
+    for x <- samples; y <- samples; w <- samples do assertEquals((x |+| y) |+| w, x |+| (y |+| w))
 
   private def checkSemigroupLaw[A: Semigroup](samples: Seq[A]): Unit =
-    for x <- samples; y <- samples; w <- samples do
-      assertEquals((x |+| y) |+| w, x |+| (y |+| w))
+    for x <- samples; y <- samples; w <- samples do assertEquals((x |+| y) |+| w, x |+| (y |+| w))
 
   test("laws hold across numbers, Rational, NonNegative, String, Vector, Set"):
     checkMonoidLaws(Seq(-3, 0, 5, 12))
@@ -106,3 +104,4 @@ class MonoidSuite extends munit.FunSuite:
     val stats =
       Vector("aa", "bbb", "c").iterator.foldMap(s => (1, s.length, Set(s.head)))
     assertEquals(stats, (3, 6, Set('a', 'b', 'c')))
+end MonoidSuite

@@ -3,18 +3,16 @@ package elven.graph
 import elven.algebra.NonNegative
 import scala.collection.mutable
 
-/** Implicit state-space graph traversals and shortest-path searches over any
-  * state type `S` with value equality (`==` / `hashCode`), without building an
-  * explicit [[Graph]] first:
+/** Implicit state-space graph traversals and shortest-path searches over any state type `S` with
+  * value equality (`==` / `hashCode`), without building an explicit [[Graph]] first:
   *
-  *   - Unweighted: [[bfs]] / [[bfsFrom]], [[dfs]] / [[dfsFrom]], [[reachable]]
-  *     / [[reachableFrom]], [[components]]
-  *   - Weighted (`NonNegative[W]`): [[dijkstra]] / [[dijkstraFrom]], [[aStar]]
-  *     / [[aStarFrom]]
+  *   - Unweighted: [[bfs]] / [[bfsFrom]], [[dfs]] / [[dfsFrom]], [[reachable]] / [[reachableFrom]],
+  *     [[components]]
+  *   - Weighted (`NonNegative[W]`): [[dijkstra]] / [[dijkstraFrom]], [[aStar]] / [[aStarFrom]]
   */
 object Search:
-  /** Shortest hop counts from `start` to every reachable state (up to
-    * `maxDepthOpt` steps when given).
+  /** Shortest hop counts from `start` to every reachable state (up to `maxDepthOpt` steps when
+    * given).
     */
   def bfs[S](start: S, maxDepthOpt: Option[Int] = None)(
     neighbours: S => IterableOnce[S]
@@ -42,9 +40,9 @@ object Search:
       neighbours(state).iterator.foreach(visit(depth + 1))
     distances.toMap
 
-  /** Every state reachable from `start`, including `start`. Order-free: use
-    * `dfs` for visit order, `bfs` for distances. Breadth-first, so memory stays
-    * near the frontier size, not the graph size.
+  /** Every state reachable from `start`, including `start`. Order-free: use `dfs` for visit order,
+    * `bfs` for distances. Breadth-first, so memory stays near the frontier size, not the graph
+    * size.
     */
   def reachable[S](start: S)(neighbours: S => IterableOnce[S]): Set[S] =
     reachableFrom(Iterable.single(start))(neighbours)
@@ -60,10 +58,10 @@ object Search:
         if seen.add(neighbour) then queue.enqueue(neighbour)
     seen.toSet
 
-  /** Splits `starts` into groups that reach each other, ordered by each group's
-    * first start: `reachable` from every start not yet grouped. `neighbours`
-    * must be symmetric (b in n(a) iff a in n(b)), otherwise groups can overlap.
-    * Groups also include states outside `starts` that `neighbours` leads to.
+  /** Splits `starts` into groups that reach each other, ordered by each group's first start:
+    * `reachable` from every start not yet grouped. `neighbours` must be symmetric (b in n(a) iff a
+    * in n(b)), otherwise groups can overlap. Groups also include states outside `starts` that
+    * `neighbours` leads to.
     * {{{
     * val in = (1 to 6).toSet
     * Search.components(1 to 6)(n => Seq(n - 2, n + 2).filter(in))
@@ -102,16 +100,15 @@ object Search:
           stack.pushAll(neighbours(state).iterator.toSeq.reverse)
     order.result()
 
-  /** Minimum total cost from `start` to every reachable state over
-    * [[elven.algebra.NonNegative]] edge weights.
+  /** Minimum total cost from `start` to every reachable state over [[elven.algebra.NonNegative]]
+    * edge weights.
     */
   def dijkstra[S, W: Numeric](start: S)(
     neighbours: (S => IterableOnce[Neighbour[S, NonNegative[W]]])
   ): Map[S, NonNegative[W]] =
     dijkstraFrom(Iterable.single(start))(neighbours)
 
-  /** Multi-source `dijkstra`: minimum total cost from the nearest state in
-    * `starts`.
+  /** Multi-source `dijkstra`: minimum total cost from the nearest state in `starts`.
     */
   def dijkstraFrom[S, W: Numeric](starts: IterableOnce[S])(
     neighbours: S => IterableOnce[Neighbour[S, NonNegative[W]]]
@@ -137,9 +134,8 @@ object Search:
             queue.enqueue(Entry(nextDistance, neighbour.vertex))
     distances.toMap
 
-  /** Minimum cost from `start` to the first state satisfying `isGoal`, guided
-    * by an admissible `heuristic` (`<=` true remaining cost), or `None` if no
-    * goal is reachable.
+  /** Minimum cost from `start` to the first state satisfying `isGoal`, guided by an admissible
+    * `heuristic` (`<=` true remaining cost), or `None` if no goal is reachable.
     */
   def aStar[S, W: Numeric](
     start: S
@@ -185,3 +181,5 @@ object Search:
             if distances.get(neighbour.vertex).forall(nextDistance < _) then
               push(nextDistance)(neighbour.vertex)
     found
+  end aStarFrom
+end Search

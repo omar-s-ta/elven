@@ -431,8 +431,7 @@ class GridSuite extends munit.FunSuite:
     val isWall = (p: Position) => g(p) == '#' || g(p) == 'X'
     val rs = g.regionsBy(isWall)
     assertEquals(rs.head, Set(Position(0, 0), Position(0, 1), Position(1, 0)))
-    for r <- rs; p <- r do
-      assertEquals(g.flood(p)(q => isWall(q) == isWall(p)), r, p)
+    for r <- rs; p <- r do assertEquals(g.flood(p)(q => isWall(q) == isWall(p)), r, p)
 
   test("regionsBy: a partition, row-major by first cell"):
     val g = Grid.parse("AAB\nABB\nCCB\nAAB")
@@ -461,8 +460,7 @@ class GridSuite extends munit.FunSuite:
       Set(Position(2, 2))
     )
     assertEquals(g.floodFrom(Nil)(open), Set.empty[Position])
-    for p <- g.positions do
-      assertEquals(g.flood(p)(open), g.floodFrom(Seq(p))(open), p)
+    for p <- g.positions do assertEquals(g.flood(p)(open), g.floodFrom(Seq(p))(open), p)
 
   test("regions* with diagonals: 8-connected components"):
     val g = Grid.parse("A.A\n.A.\nA.A")
@@ -522,9 +520,9 @@ class GridSuite extends munit.FunSuite:
     val ends: Char => Set[Direction] = {
       case 'F' => Set(Down, Right); case '-' => Set(Left, Right);
       case '7' => Set(Down, Left)
-      case '|' => Set(Up, Down); case 'L'    => Set(Up, Right);
+      case '|' => Set(Up, Down); case 'L' => Set(Up, Right);
       case 'J' => Set(Up, Left)
-      case _   => Set.empty
+      case _ => Set.empty
     }
     val g = Grid.parse(
       "F7\nLJ\nF7\nLJ"
@@ -601,3 +599,4 @@ class GridSuite extends munit.FunSuite:
     val ds = DisjointSet.Ints(g.size)
     ds.union(g.idOf(Position(0, 0)), g.idOf(Position(2, 3)))
     assert(ds.connected(0, 11))
+end GridSuite

@@ -7,15 +7,14 @@ class LinearSystemSuite extends munit.FunSuite:
   private def solveRows(rows: Seq[Double]*): Option[Vector[Double]] =
     solveMatrix(rows.map(_.toArray).toVector)
 
-  /** Doubles carry rounding noise (2.0000000000000004), so compare with a
-    * tolerance.
+  /** Doubles carry rounding noise (2.0000000000000004), so compare with a tolerance.
     */
   private def assertSolution(
     obtained: Option[Vector[Double]],
     expected: Seq[Double]
   )(using munit.Location): Unit =
     obtained match
-      case None         => fail(s"expected $expected, got None")
+      case None => fail(s"expected $expected, got None")
       case Some(values) =>
         assertEquals(values.size, expected.size, s"got $values")
         values
@@ -23,8 +22,8 @@ class LinearSystemSuite extends munit.FunSuite:
           .foreach: (v, e) =>
             assertEqualsDouble(v, e, 1e-9, s"got $values")
 
-  /** Same as `assertSolution`, for named variables. Also checks which variables
-    * are undetermined, by default none.
+  /** Same as `assertSolution`, for named variables. Also checks which variables are undetermined,
+    * by default none.
     */
   private def assertNamed[K](
     obtained: Option[Solution[K, Double]],
@@ -32,12 +31,11 @@ class LinearSystemSuite extends munit.FunSuite:
     undetermined: Set[K] = Set.empty[K]
   )(using munit.Location): Unit =
     obtained match
-      case None           => fail(s"expected $expected, got None")
+      case None => fail(s"expected $expected, got None")
       case Some(solution) =>
         val values = solution.values
         assertEquals(values.keySet, expected.keySet, s"got $values")
-        for (k, e) <- expected do
-          assertEqualsDouble(values(k), e, 1e-9, s"$k in $values")
+        for (k, e) <- expected do assertEqualsDouble(values(k), e, 1e-9, s"$k in $values")
         assertEquals(solution.undetermined, undetermined, "undetermined")
 
   // solveMatrix: unique solution
@@ -516,3 +514,4 @@ class LinearSystemSuite extends munit.FunSuite:
       """LinearSystem.solve(Seq(LinearSystem.Equation.fixed("x", 1.0))).map(_.wholeValues)"""
     )
     assert(errors.contains("Rational"), errors)
+end LinearSystemSuite
